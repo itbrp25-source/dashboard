@@ -170,6 +170,7 @@
   .merr{color:var(--danger);font-size:.84rem;min-height:1.1em;}
   .mact{display:flex;justify-content:flex-end;gap:8px;}
   .confirm-msg{font-size:.95rem;}
+  .mcard textarea{width:100%;font-family:Consolas,"Courier New",monospace;font-size:.72rem;color:var(--ink);background:rgba(127,127,127,.12);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;}
 
   .azan{position:fixed;inset:0;z-index:200;background:rgba(10,15,25,.55);display:flex;align-items:center;justify-content:center;padding:20px;}
   .azan-card{background:var(--card-solid);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:320px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4);}
@@ -270,12 +271,13 @@
   <section class="dsec">
     <h3>Cadangan</h3>
     <div class="btnrow">
+      <button class="btn pri" type="button" id="bakeBtn">Salin sebagai bawaan</button>
       <button class="btn" type="button" id="expBtn">Ekspor</button>
       <button class="btn" type="button" id="impBtn">Impor</button>
       <button class="btn warn" type="button" id="resetBtn">Reset semua</button>
     </div>
     <input type="file" id="impFile" accept="application/json" hidden>
-    <div class="hint">Pengaturan tersimpan otomatis di browser ini. Ekspor untuk memindahkannya ke komputer lain.</div>
+    <div class="hint">Pengaturan tersimpan otomatis di browser ini. "Salin sebagai bawaan" menghasilkan teks yang ditempel ke file index.html agar semua komputer memakai tampilan ini. Ekspor memindahkannya ke satu komputer saja.</div>
   </section>
 </aside>
 
@@ -394,7 +396,16 @@ function buildMenu(src){
   });
 }
 
+// Tampilan bawaan untuk SEMUA komputer. Isi lewat tombol "Salin sebagai bawaan" di panel Atur,
+// lalu tempel hasilnya menggantikan baris di bawah ini.
+var BAKED_STATE = null;
+
 function defaultState(){
+  if(BAKED_STATE){ try{ return normalize(JSON.parse(JSON.stringify(BAKED_STATE))); }catch(e){} }
+  return factoryState();
+}
+
+function factoryState(){
   var p = BG_PRESETS[0];
   return {
     title: CONFIG.title,
@@ -414,7 +425,7 @@ function defaultState(){
 }
 
 function normalize(p){
-  var d = defaultState();
+  var d = factoryState();
   var s = Object.assign({}, d, p || {});
   s.bg = Object.assign({}, d.bg, (p && p.bg) || {});
   if(typeof s.title !== "string") s.title = d.title;
@@ -1226,6 +1237,23 @@ function bindDrawer(){
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "dashboard-admin.json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  });
+  $("bakeBtn").addEventListener("click", function(){
+    var copy = JSON.parse(JSON.stringify(state));
+    copy.notes = "";
+    var text = "var BAKED_STATE = " + JSON.stringify(copy).replace(/</g, "\\u003c") + ";";
+    var big = text.length > 300000;
+    document.getElementById("mtitle").textContent = "Salin pengaturan bawaan";
+    mfields.innerHTML = ""; merr.textContent = "";
+    mfields.appendChild(el("div", "hint", "Salin semua teks di bawah. Di index.html (GitHub), cari baris var BAKED_STATE = null; lalu ganti seluruh baris itu dengan teks ini, dan Commit."));
+    if(big){ mfields.appendChild(el("div", "merr", "Teksnya sangat panjang (" + Math.round(text.length / 1024) + " KB) karena ada gambar yang diunggah. Sebaiknya pakai gambar dari alamat URL agar file tetap ringan.")); }
+    var ta = document.createElement("textarea"); ta.readOnly = true; ta.rows = 8; ta.value = text;
+    ta.setAttribute("aria-label", "Teks pengaturan bawaan");
+    mfields.appendChild(ta);
+    msubmit.textContent = "Selesai";
+    modalSubmit = function(){ return null; };
+    modal.hidden = false; ta.focus(); ta.select();
+    try{ navigator.clipboard.writeText(text).then(function(){ toast("Tersalin ke clipboard."); }, function(){}); }catch(e){}
   });
   $("impBtn").addEventListener("click", function(){ $("impFile").click(); });
   $("impFile").addEventListener("change", function(e){

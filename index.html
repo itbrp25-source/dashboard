@@ -148,6 +148,33 @@
   .blocks:not(.screen) .block.size-half{display:flex;flex-direction:column;}
   .blocks:not(.screen) .block.size-half > .w-agenda{height:auto;min-height:260px;max-height:520px;flex:1 1 auto;}
   .block.size-half ul.menu{grid-template-columns:minmax(0,1fr) !important;}
+  /* ===== Animasi menu (Mati / Lembut / Hidup) ===== */
+  @keyframes mnIn{from{opacity:0;transform:translateY(14px) scale(.97);}to{opacity:1;transform:none;}}
+  @keyframes mnFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+  @keyframes mnWiggle{0%{transform:rotate(0) scale(1);}25%{transform:rotate(-10deg) scale(1.18);}55%{transform:rotate(8deg) scale(1.18);}80%{transform:rotate(-4deg) scale(1.1);}100%{transform:rotate(0) scale(1.12);}}
+  @keyframes mnSweep{from{transform:translateX(-120%) skewX(-18deg);}to{transform:translateX(260%) skewX(-18deg);}}
+  @keyframes mnOpen{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
+  .menu-btn{position:relative;overflow:hidden;}
+  body:not(.anim-off) ul.menu > li{animation:mnIn .5s cubic-bezier(.2,.8,.2,1) both;}
+  body:not(.anim-off) ul.menu > li:nth-child(2){animation-delay:.05s;} body:not(.anim-off) ul.menu > li:nth-child(3){animation-delay:.1s;}
+  body:not(.anim-off) ul.menu > li:nth-child(4){animation-delay:.15s;} body:not(.anim-off) ul.menu > li:nth-child(5){animation-delay:.2s;}
+  body:not(.anim-off) ul.menu > li:nth-child(6){animation-delay:.25s;} body:not(.anim-off) ul.menu > li:nth-child(7){animation-delay:.3s;}
+  body:not(.anim-off) ul.menu > li:nth-child(n+8){animation-delay:.35s;}
+  body:not(.anim-off) ul.submenu.open{animation:mnOpen .25s ease both;}
+  body:not(.anim-off) .menu-btn::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:translateX(-120%) skewX(-18deg);pointer-events:none;}
+  body:not(.anim-off) .menu-btn:hover::after{animation:mnSweep .7s ease;}
+  body:not(.anim-off) .menu-btn:hover .mi{animation:mnWiggle .55s ease both;}
+  body:not(.anim-off) .menu-btn:hover .ar{transform:translateX(5px);color:var(--link);}
+  body:not(.anim-off) .group-btn[aria-expanded="true"]:hover .ar{transform:rotate(90deg);}
+  body:not(.anim-off) .menu-btn:active{transform:scale(.97);transition-duration:.06s;}
+  body:not(.anim-off) .menu-btn:focus-visible{outline:2px solid var(--link);outline-offset:2px;}
+  body.anim-lively .menu-btn .mi{animation:mnFloat 3.2s ease-in-out infinite;}
+  body.anim-lively ul.menu > li:nth-child(2n) .menu-btn .mi{animation-delay:.6s;}
+  body.anim-lively ul.menu > li:nth-child(3n) .menu-btn .mi{animation-delay:1.2s;}
+  body.anim-lively .menu-btn:hover .mi{animation:mnWiggle .55s ease both;}
+  @media (prefers-reduced-motion:reduce){
+    body[class*="anim-"] ul.menu > li,body[class*="anim-"] .menu-btn .mi,body[class*="anim-"] .menu-btn::after{animation:none !important;}
+  }
   .ag-nav{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;}
   .navbtn{font:inherit;font-size:1.2rem;line-height:1;width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:rgba(127,127,127,.12);color:var(--ink);cursor:pointer;padding:0 0 3px;}
   .navbtn:hover{border-color:var(--link);color:var(--link);}
@@ -358,6 +385,8 @@
       <div class="seg" id="layoutSeg"><button type="button" data-v="screen">Satu layar</button><button type="button" data-v="stack">Memanjang</button></div></div>
     <div class="frow"><label for="pageW">Lebar halaman</label>
       <select id="pageW"><option value="640">Sempit</option><option value="760">Sedang</option><option value="960">Lebar</option><option value="1200">Sangat lebar</option></select></div>
+    <div class="frow"><label>Animasi menu & ikon</label>
+      <div class="seg" id="animSeg"><button type="button" data-v="off">Mati</button><button type="button" data-v="soft">Lembut</button><button type="button" data-v="lively">Hidup</button></div></div>
     <div class="frow"><label>Kolom menu</label>
       <div class="seg" id="colSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
     <div class="fld"><label for="titleIn">Judul halaman</label><input type="text" id="titleIn"></div>
@@ -709,6 +738,7 @@ function normalize(p){
   }
   s.v = 5;
   s.showRule = s.showRule !== false;
+  s.anim = ["off","soft","lively"].indexOf(s.anim) >= 0 ? s.anim : "lively";
   s.tabTitle = typeof s.tabTitle === "string" ? s.tabTitle.slice(0, 80) : "";
   s.favicon = typeof s.favicon === "string" && /^(data:image\/|https?:\/\/)/i.test(s.favicon) ? s.favicon : "";
   s.footer = typeof s.footer === "string" ? s.footer.slice(0, 120) : "ITBRP 2026";
@@ -791,6 +821,8 @@ function applyLayout(){
   applyHeadLogo();
   document.documentElement.style.setProperty("--page-w", state.pageWidth + "px");
   document.getElementById("pageTitle").textContent = state.title;
+  document.body.classList.remove("anim-off", "anim-soft", "anim-lively");
+  document.body.classList.add("anim-" + state.anim);
   document.title = state.tabTitle || state.title || "Aplikasi ADMIN";
   var ic = document.getElementById("tabIcon");
   if(!ic){ ic = document.createElement("link"); ic.id = "tabIcon"; ic.rel = "icon"; document.head.appendChild(ic); }
@@ -1803,7 +1835,7 @@ function syncDrawer(){
   $("c1").value = bg.c1; $("c2").value = bg.c2; $("c3").value = bg.c3;
   $("animChk").checked = !!bg.anim; $("logoChk").checked = !!bg.logos;
   $("dim").value = bg.dim;
-  setSeg("textSeg", bg.text); setSeg("colSeg", state.menuCols); setSeg("layoutSeg", state.layout);
+  setSeg("textSeg", bg.text); setSeg("colSeg", state.menuCols); setSeg("layoutSeg", state.layout); setSeg("animSeg", state.anim);
   $("pageW").value = String(state.pageWidth);
   if(!$("pageW").value){ $("pageW").value = "760"; }
   $("tabIn").value = state.tabTitle; $("titleIn").value = state.title; $("ruleChk").checked = state.showRule !== false; $("footIn").value = state.footer;
@@ -1851,6 +1883,10 @@ function bindDrawer(){
   $("layoutSeg").addEventListener("click", function(e){
     var v = e.target.dataset && e.target.dataset.v; if(!v) return;
     state.layout = v; save(); render(); syncDrawer();
+  });
+  $("animSeg").addEventListener("click", function(e){
+    var v = e.target.dataset && e.target.dataset.v; if(!v) return;
+    state.anim = v; save(); applyLayout(); render(); syncDrawer();
   });
   $("colSeg").addEventListener("click", function(e){
     var v = e.target.dataset && e.target.dataset.v; if(!v) return;

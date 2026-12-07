@@ -361,6 +361,9 @@
     <div class="frow"><label>Kolom menu</label>
       <div class="seg" id="colSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
     <div class="fld"><label for="titleIn">Judul halaman</label><input type="text" id="titleIn"></div>
+    <div class="fld"><label for="tabIn">Nama di tab browser (kosong = sama dengan judul)</label><input type="text" id="tabIn"></div>
+    <div class="fld"><label for="favFile">Ikon/logo di tab browser</label><input type="file" id="favFile" accept="image/*"></div>
+    <div class="btnrow"><button class="btn" type="button" id="favReset">Hapus ikon tab</button></div>
     <div class="frow"><label for="ruleChk">Tampilkan garis di bawah judul</label><input type="checkbox" id="ruleChk"></div>
     <div class="fld"><label for="footIn">Tulisan di bawah halaman (kosongkan untuk menghilangkan)</label><input type="text" id="footIn"></div>
     <div class="hint">Satu layar: zona Atas (selebar layar), lalu Kiri bawah dan Kanan bawah berdampingan. Tekan ⚙ Atur lalu seret kartu lewat ⠿ ke zona mana pun, atau pakai ↑ ↓ ◀ ▶. Lebar halaman dan tombol ½ hanya berlaku di mode Memanjang.</div>
@@ -706,6 +709,8 @@ function normalize(p){
   }
   s.v = 5;
   s.showRule = s.showRule !== false;
+  s.tabTitle = typeof s.tabTitle === "string" ? s.tabTitle.slice(0, 80) : "";
+  s.favicon = typeof s.favicon === "string" && /^(data:image\/|https?:\/\/)/i.test(s.favicon) ? s.favicon : "";
   s.footer = typeof s.footer === "string" ? s.footer.slice(0, 120) : "ITBRP 2026";
   var ad = Object.assign({on:true, src:"", name:""}, (p && p.adhan) || {});
   ad.on = ad.on !== false;
@@ -786,7 +791,10 @@ function applyLayout(){
   applyHeadLogo();
   document.documentElement.style.setProperty("--page-w", state.pageWidth + "px");
   document.getElementById("pageTitle").textContent = state.title;
-  document.title = state.title || "Aplikasi ADMIN";
+  document.title = state.tabTitle || state.title || "Aplikasi ADMIN";
+  var ic = document.getElementById("tabIcon");
+  if(!ic){ ic = document.createElement("link"); ic.id = "tabIcon"; ic.rel = "icon"; document.head.appendChild(ic); }
+  ic.href = state.favicon || "data:,";
   document.getElementById("ruleEl").style.display = state.showRule === false ? "none" : "";
   var fe = document.getElementById("footerEl"); fe.textContent = state.footer; fe.style.display = state.footer ? "" : "none";
 }
@@ -1798,7 +1806,7 @@ function syncDrawer(){
   setSeg("textSeg", bg.text); setSeg("colSeg", state.menuCols); setSeg("layoutSeg", state.layout);
   $("pageW").value = String(state.pageWidth);
   if(!$("pageW").value){ $("pageW").value = "760"; }
-  $("titleIn").value = state.title; $("ruleChk").checked = state.showRule !== false; $("footIn").value = state.footer;
+  $("tabIn").value = state.tabTitle; $("titleIn").value = state.title; $("ruleChk").checked = state.showRule !== false; $("footIn").value = state.footer;
   $("logoShow").checked = state.headLogo.show; $("logoSize").value = state.headLogo.size;
   Array.prototype.forEach.call($("swGrid").children, function(b){
     var p = BG_PRESETS[b.dataset.i];
@@ -1849,6 +1857,12 @@ function bindDrawer(){
     state.menuCols = parseInt(v, 10); save(); render(); syncDrawer();
   });
   $("pageW").addEventListener("change", function(){ state.pageWidth = parseInt($("pageW").value, 10); applyLayout(); save(); });
+  $("tabIn").addEventListener("input", function(){ state.tabTitle = $("tabIn").value; applyLayout(); save(); });
+  $("favFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    shrinkImage(f, 64, 0.92, "image/png", function(data){ state.favicon = data; applyLayout(); save(); toast("Ikon tab diganti."); });
+  });
+  $("favReset").addEventListener("click", function(){ state.favicon = ""; $("favFile").value = ""; applyLayout(); save(); });
   $("ruleChk").addEventListener("change", function(){ state.showRule = $("ruleChk").checked; applyLayout(); save(); });
   $("footIn").addEventListener("input", function(){ state.footer = $("footIn").value; applyLayout(); save(); });
   $("titleIn").addEventListener("input", function(){ state.title = $("titleIn").value; applyLayout(); save(); });

@@ -450,7 +450,7 @@ var BG_PRESETS = [
 // Jenis kartu (addon). size bawaan: "half" = setengah lebar, "full" = penuh
 // col = zona bawaan di mode "Satu layar" (1 = Atas selebar layar, 2 = Kiri bawah, 3 = Kanan bawah). grow = kartu mengisi sisa tinggi kolom dan bisa digulir sendiri.
 var BLOCK_TYPES = {
-  hero:    {label:"Jam, tanggal & cuaca", size:"full", col:1},
+  hero:    {label:"Jam, tanggal & cuaca (gabungan)", size:"full", col:1},
   clock:   {label:"Jam & tanggal",     size:"half", col:1},
   weather: {label:"Cuaca",             size:"half", col:1},
   prayer:  {label:"Waktu sholat",      size:"full", col:1},
@@ -638,10 +638,11 @@ function factoryState(){
     layout: "screen",
     headLogo: {show:true, img:"", size:64},
     blocks: [
-      {id:uid(), type:"hero",    size:"full"},
+      {id:uid(), type:"clock",   size:"half"},
+      {id:uid(), type:"weather", size:"half"},
       {id:uid(), type:"prayer",  size:"full"},
-      {id:uid(), type:"agenda",  size:"full"},
-      {id:uid(), type:"menu",    size:"full"}
+      {id:uid(), type:"agenda",  size:"half"},
+      {id:uid(), type:"menu",    size:"half"}
     ],
     menu: buildMenu(DEFAULT_MENU),
     agenda: buildAgenda(),
@@ -680,24 +681,28 @@ function normalize(p){
     var c = parseInt(b.col, 10);
     return {id:b.id || uid(), type:b.type, size:(b.size === "half" || b.size === "full") ? b.size : BLOCK_TYPES[b.type].size, col:(c >= 1 && c <= 3) ? c : BLOCK_TYPES[b.type].col};
   });
-  // migrasi ke tata letak zona (v3): jam+cuaca digabung, agenda ada, zona diatur ulang
-  if(p && (parseInt(p.v, 10) || 0) < 4){
-    var first = -1;
-    s.blocks = s.blocks.filter(function(b, n){
-      if(b.type === "clock" || b.type === "weather"){ if(first < 0){ first = n; b.type = "hero"; b.size = "full"; return true; } return false; }
-      return true;
+  // migrasi tata letak (v5): jam & cuaca terpisah, sholat di bawahnya, agenda & menu berdampingan
+  if(p && (parseInt(p.v, 10) || 0) < 5){
+    var out = [];
+    s.blocks.forEach(function(bl){
+      if(bl.type === "hero"){ out.push({id:uid(), type:"clock", size:"half"}); out.push({id:uid(), type:"weather", size:"half"}); }
+      else out.push(bl);
     });
-    if(!s.blocks.some(function(b){ return b.type === "agenda"; })){
-      var mi = s.blocks.findIndex(function(b){ return b.type === "menu"; });
-      s.blocks.splice(mi < 0 ? s.blocks.length : mi, 0, {id:uid(), type:"agenda", size:"full", col:2});
+    s.blocks = out;
+    if(!s.blocks.some(function(bl){ return bl.type === "agenda"; })){
+      var mi = s.blocks.findIndex(function(bl){ return bl.type === "menu"; });
+      s.blocks.splice(mi < 0 ? s.blocks.length : mi, 0, {id:uid(), type:"agenda", size:"half"});
     }
-    s.blocks.forEach(function(b){
-      b.col = BLOCK_TYPES[b.type].col;
-      b.size = (b.type === "agenda" || b.type === "menu") ? "half" : "full";   // agenda & menu berdampingan
+    s.blocks.forEach(function(bl){
+      bl.col = BLOCK_TYPES[bl.type].col;
+      bl.size = (bl.type === "clock" || bl.type === "weather" || bl.type === "agenda" || bl.type === "menu") ? "half" : "full";
     });
+    // urutan: jam, cuaca, sholat, lalu agenda tepat sebelum menu
+    var ai = s.blocks.findIndex(function(bl){ return bl.type === "agenda"; }), mi2 = s.blocks.findIndex(function(bl){ return bl.type === "menu"; });
+    if(ai > mi2 && mi2 >= 0){ var ag = s.blocks.splice(ai, 1)[0]; s.blocks.splice(mi2, 0, ag); }
     s.layout = "stack"; if(s.pageWidth < 960) s.pageWidth = 960;
   }
-  s.v = 4;
+  s.v = 5;
   var ad = Object.assign({on:true, src:"", name:""}, (p && p.adhan) || {});
   ad.on = ad.on !== false;
   if(!/^(https?:\/\/|data:audio\/)/i.test(ad.src || "")) ad.src = "";
@@ -1441,7 +1446,6 @@ function makeLink(item){
 
 function buildMenuBlock(){
   var wrap = el("div", "menu-wrap");
-  wrap.appendChild(el("div", "section-title", "PILIHAN MENU:"));
   if(!state.menu.length){ wrap.appendChild(el("div", "empty", "Belum ada menu. Buka Atur lalu tekan + Tambah menu.")); return wrap; }
   var ul = el("ul", "menu cols-" + state.menuCols);
 
@@ -1796,6 +1800,7 @@ function syncDrawer(){
   });
   var list = $("addonList"); list.innerHTML = "";
   Object.keys(BLOCK_TYPES).forEach(function(t){
+    if(t === "hero") return;
     if(t === "menu") return;
     var present = hasBlock(t);
     var row = el("div", "addon-row");

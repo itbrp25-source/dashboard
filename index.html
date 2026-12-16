@@ -176,7 +176,8 @@
     body[class*="anim-"] ul.menu > li,body[class*="anim-"] .menu-btn .mi,body[class*="anim-"] .menu-btn::after{animation:none !important;}
   }
   .tk-sec{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1 1 auto;}
-  .w-tasks{display:flex;flex-direction:column;min-height:140px;}
+  .w-tasks .ag-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;}
+  .w-tasks .ag-chips .gc{margin-left:auto;}
   .tk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
   .tk-form{display:flex;gap:6px;flex-wrap:wrap;}
   .tk-form input[type=text]{flex:1 1 140px;min-width:0;}
@@ -433,7 +434,7 @@
       <div class="fld"><label for="taskDue">Tenggat (boleh dikosongkan)</label><input type="date" id="taskDue"></div>
       <div class="btnrow"><button class="btn pri" type="submit">+ Tambah tugas</button></div>
     </form>
-    <div class="hint" id="taskInfo">Status dan hapus tugas ada di kartu Tugas.</div>
+    <div class="hint" id="taskInfo">Tugas tampil per bulan di kartu Tugas (menurut tenggatnya, atau bulan dibuatnya bila tanpa tenggat).</div>
   </section>
 
   <section class="dsec">
@@ -783,7 +784,7 @@ function normalize(p){
   }
   s.v = 6;
   s.tasks = (Array.isArray(s.tasks) ? s.tasks : []).filter(function(t){ return t && typeof t.t === "string" && t.t.trim(); }).slice(0, 200).map(function(t){
-    return {id:t.id || uid(), t:t.t.slice(0, 140), s:(t.s === "doing" || t.s === "done") ? t.s : "todo", d:/^\d{4}-\d{2}-\d{2}$/.test(t.d || "") ? t.d : ""};
+    return {id:t.id || uid(), t:t.t.slice(0, 140), s:(t.s === "doing" || t.s === "done") ? t.s : "todo", d:/^\d{4}-\d{2}-\d{2}$/.test(t.d || "") ? t.d : "", c:/^\d{4}-\d{2}$/.test(t.c || "") ? t.c : ymOf(new Date())};
   });
   s.showRule = s.showRule !== false;
   s.anim = ["off","soft","lively"].indexOf(s.anim) >= 0 ? s.anim : "lively";
@@ -1226,7 +1227,7 @@ var AG_KINDS = [
   {value:"akad",  label:"Akademik / kegiatan"}
 ];
 var BULAN_FULL = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-var taskUI = {filter:"all"};
+var taskUI = {filter:"all", offset:0, scroll:0};
 var agendaUI = {filter:"all", offset:0, scroll:0};   // offset = selisih bulan dari bulan berjalan (0 = bulan ini)
 
 function isoToDate(s){ var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
@@ -1251,55 +1252,91 @@ function agStatus(ev, today){
 }
 
 function keepAgScroll(){ var b = document.querySelector(".ag-body"); if(b) agendaUI.scroll = b.scrollTop; }
-function buildTasks(){
-    var card = el("div", "tk-sec");
-    var list = state.tasks;
-    var done = list.filter(function(t){ return t.s === "done"; }).length;
-    var head = el("div", "tk-head");
-    head.appendChild(el("div", "ag-sec", "Tugas"));
-    head.appendChild(el("span", "gc", done + "/" + list.length + " selesai"));
-    card.appendChild(head);
+function ymOf(d){ return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
+function taskMonth(t){ return t.d ? t.d.slice(0, 7) : t.c; }
+WIDGETS.tasks = function(){
+  var card = el("div", "card w-agenda w-tasks");
+  var today = dayStart(new Date()), todayIso = isoOf(today);
+  var view = new Date(today.getFullYear(), today.getMonth() + taskUI.offset, 1), ym = ymOf(view), nowYm = ymOf(today);
 
-
-    var chips = el("div", "tk-chips");
-    [["all","Semua"],["todo","Belum"],["doing","Proses"],["done","Selesai"]].forEach(function(c){
-      var b = el("button", "chip", c[1]); b.type = "button"; b.setAttribute("aria-pressed", taskUI.filter === c[0] ? "true" : "false");
-      b.addEventListener("click", function(){ taskUI.filter = c[0]; render(); });
-      chips.appendChild(b);
-    });
-    if(done){
-      var clr = el("button", "chip", "Hapus yang selesai"); clr.type = "button";
-      clr.addEventListener("click", function(){ state.tasks = state.tasks.filter(function(t){ return t.s !== "done"; }); save(); keepAgScroll(); render(); });
-      chips.appendChild(clr);
-    }
-    card.appendChild(chips);
-
-    var body = el("div", "tk-body");
-    var shown = list.filter(function(t){ return taskUI.filter === "all" || t.s === taskUI.filter; });
-    if(!shown.length) body.appendChild(el("div", "empty", list.length ? "Tidak ada tugas pada filter ini." : "Belum ada tugas. Tambahkan lewat ⚙ Atur → Tugas."));
-    var todayIso = isoOf(dayStart(new Date()));
-    var ST = {todo:["Belum","#e9a93a"], doing:["Proses","#3b82f6"], done:["Selesai","#1fa090"]};
-    shown.forEach(function(t){
-      var row = el("div", "tk-row " + t.s);
-      var st = el("button", "tk-st", ST[t.s][0]); st.type = "button"; st.style.background = ST[t.s][1];
-      st.title = "Klik untuk mengganti status (Belum, Proses, Selesai)";
-      st.addEventListener("click", function(){ t.s = t.s === "todo" ? "doing" : t.s === "doing" ? "done" : "todo"; save(); keepAgScroll(); render(); });
-      var txt = el("div", "tk-txt");
-      txt.appendChild(el("span", "tk-t", t.t));
-      if(t.d){
-        var late = t.s !== "done" && t.d < todayIso;
-        txt.appendChild(el("span", "tk-d" + (late ? " late" : ""), (late ? "Lewat tenggat · " : "Tenggat · ") + fmtShort(isoToDate(t.d))));
-      }
-      var del = el("button", "tk-del", "✕"); del.type = "button"; del.title = "Hapus tugas"; del.setAttribute("aria-label", "Hapus tugas");
-      del.addEventListener("click", function(){ state.tasks = state.tasks.filter(function(x){ return x.id !== t.id; }); save(); keepAgScroll(); render(); });
-      row.appendChild(st); row.appendChild(txt); row.appendChild(del);
-      body.appendChild(row);
-    });
-    card.appendChild(body);
-    return card;
+  var head = el("div", "ag-head");
+  var nav = el("div", "ag-nav");
+  function navBtn(label, aria, delta){
+    var b = el("button", "navbtn", label); b.type = "button"; b.setAttribute("aria-label", aria);
+    b.addEventListener("click", function(){ taskUI.offset += delta; taskUI.scroll = 0; render(); });
+    return b;
   }
+  nav.appendChild(navBtn("‹", "Bulan sebelumnya", -1));
+  nav.appendChild(el("div", "w-title", "Tugas · " + BULAN_FULL[view.getMonth()] + " " + view.getFullYear()));
+  nav.appendChild(navBtn("›", "Bulan berikutnya", 1));
+  if(taskUI.offset !== 0){
+    var tb = el("button", "chip", "Bulan ini"); tb.type = "button";
+    tb.addEventListener("click", function(){ taskUI.offset = 0; taskUI.scroll = 0; render(); });
+    nav.appendChild(tb);
+  }
+  head.appendChild(nav);
 
-WIDGETS.tasks = function(){ var card = el("div", "card w-tasks"); card.appendChild(buildTasks()); return card; };
+  var inMonth = state.tasks.filter(function(t){
+    if(taskMonth(t) === ym) return true;
+    return taskUI.offset === 0 && t.s !== "done" && taskMonth(t) < nowYm;   // tugas belum selesai dari bulan lalu ikut tampil
+  });
+  var done = inMonth.filter(function(t){ return t.s === "done"; }).length;
+  var chips = el("div", "ag-chips");
+  [["all","Semua"],["todo","Belum"],["doing","Proses"],["done","Selesai"]].forEach(function(c){
+    var b = el("button", "chip", c[1]); b.type = "button"; b.setAttribute("aria-pressed", taskUI.filter === c[0] ? "true" : "false");
+    b.addEventListener("click", function(){ taskUI.filter = c[0]; taskUI.scroll = 0; render(); });
+    chips.appendChild(b);
+  });
+  if(done){
+    var clr = el("button", "chip", "Hapus yang selesai"); clr.type = "button";
+    clr.addEventListener("click", function(){
+      var ids = {}; inMonth.forEach(function(t){ if(t.s === "done") ids[t.id] = 1; });
+      state.tasks = state.tasks.filter(function(t){ return !ids[t.id]; }); save(); render();
+    });
+    chips.appendChild(clr);
+  }
+  chips.appendChild(el("span", "gc", done + "/" + inMonth.length + " selesai"));
+  head.appendChild(chips);
+  card.appendChild(head);
+
+  var body = el("div", "ag-body"); card.appendChild(body);
+  var shown = inMonth.filter(function(t){ return taskUI.filter === "all" || t.s === taskUI.filter; });
+  if(!shown.length) body.appendChild(el("div", "w-note", inMonth.length ? "Tidak ada tugas pada filter ini." : "Tidak ada tugas di bulan ini. Tambahkan lewat ⚙ Atur → Tugas."));
+  var ST = {todo:["Belum","#e9a93a"], doing:["Proses","#3b82f6"], done:["Selesai","#1fa090"]};
+  shown.forEach(function(t){
+    var row = el("div", "tk-row " + t.s);
+    var st = el("button", "tk-st", ST[t.s][0]); st.type = "button"; st.style.background = ST[t.s][1];
+    st.title = "Klik untuk mengganti status (Belum, Proses, Selesai)";
+    st.addEventListener("click", function(){ t.s = t.s === "todo" ? "doing" : t.s === "doing" ? "done" : "todo"; save(); render(); });
+    var txt = el("div", "tk-txt");
+    txt.appendChild(el("span", "tk-t", t.t));
+    var note = "", late = false;
+    if(t.d){ late = t.s !== "done" && t.d < todayIso; note = (late ? "Lewat tenggat · " : "Tenggat · ") + fmtShort(isoToDate(t.d)); }
+    else if(taskMonth(t) < ym || (taskMonth(t) < nowYm)){ var mm = taskMonth(t); note = "Tertunda dari " + BULAN_FULL[parseInt(mm.slice(5), 10) - 1] + " " + mm.slice(0, 4); late = true; }
+    if(note) txt.appendChild(el("span", "tk-d" + (late ? " late" : ""), note));
+    var del = el("button", "tk-del", "✕"); del.type = "button"; del.title = "Hapus tugas"; del.setAttribute("aria-label", "Hapus tugas");
+    del.addEventListener("click", function(){ state.tasks = state.tasks.filter(function(x){ return x.id !== t.id; }); save(); render(); });
+    row.appendChild(st); row.appendChild(txt); row.appendChild(del);
+    body.appendChild(row);
+  });
+
+  var sb = el("button", "ag-scroll", "▼"); sb.type = "button"; sb.setAttribute("aria-label", "Gulir tugas");
+  card.appendChild(sb);
+  function syncArrow(){
+    var more = body.scrollHeight - body.clientHeight - body.scrollTop > 6;
+    var can = body.scrollHeight > body.clientHeight + 6;
+    sb.style.display = can ? "flex" : "none";
+    sb.textContent = more ? "▼" : "▲";
+  }
+  sb.addEventListener("click", function(){
+    var more = body.scrollHeight - body.clientHeight - body.scrollTop > 6;
+    body.scrollTo({top: more ? body.scrollTop + body.clientHeight * 0.8 : 0, behavior: "smooth"});
+  });
+  body.addEventListener("scroll", function(){ taskUI.scroll = body.scrollTop; syncArrow(); });
+  requestAnimationFrame(function(){ if(taskUI.scroll) body.scrollTop = taskUI.scroll; syncArrow(); });
+  setTimeout(syncArrow, 300); tickers.push(syncArrow);
+  return card;
+};
 
 WIDGETS.agenda = function(){
   var card = el("div", "card w-agenda");
@@ -2146,7 +2183,7 @@ function bindDrawer(){
     e.preventDefault();
     var t = $("taskTxt").value.trim(); if(!t){ toast("Tulis dulu tugasnya."); return; }
     var d = $("taskDue").value;
-    state.tasks.unshift({id:uid(), t:t, s:"todo", d:/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ""});
+    state.tasks.unshift({id:uid(), t:t, s:"todo", d:/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "", c:ymOf(new Date())});
     save(); $("taskTxt").value = ""; $("taskDue").value = ""; syncTaskInfo(); render(); toast("Tugas ditambahkan.");
   });
   $("adhanOn").addEventListener("change", function(){ state.adhan.on = $("adhanOn").checked; save(); render(); });

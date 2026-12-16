@@ -147,7 +147,6 @@
   body.editing .col.emptycol{display:flex !important;min-height:90px;border:2px dashed var(--line);border-radius:12px;align-items:center;justify-content:center;}
   .blocks:not(.screen) .block.size-half{display:flex;flex-direction:column;}
   .blocks:not(.screen) .block.size-half > .w-agenda{height:auto;min-height:260px;max-height:520px;flex:1 1 auto;}
-  .block.size-half ul.menu{grid-template-columns:minmax(0,1fr) !important;}
   /* ===== Animasi menu (Mati / Lembut / Hidup) ===== */
   @keyframes mnIn{from{opacity:0;transform:translateY(14px) scale(.97);}to{opacity:1;transform:none;}}
   @keyframes mnFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
@@ -1316,7 +1315,22 @@ WIDGETS.tasks = function(){
     if(note) txt.appendChild(el("span", "tk-d" + (late ? " late" : ""), note));
     var del = el("button", "tk-del", "✕"); del.type = "button"; del.title = "Hapus tugas"; del.setAttribute("aria-label", "Hapus tugas");
     del.addEventListener("click", function(){ state.tasks = state.tasks.filter(function(x){ return x.id !== t.id; }); save(); render(); });
-    row.appendChild(st); row.appendChild(txt); row.appendChild(del);
+    var ed = el("button", "tk-del", "✎"); ed.type = "button"; ed.title = "Ubah tugas"; ed.setAttribute("aria-label", "Ubah tugas");
+    ed.addEventListener("click", function(){
+      openForm("Ubah tugas", [
+        {id:"t", label:"Tugas", value:t.t},
+        {id:"d", label:"Tenggat (kosongkan bila tanpa tenggat)", type:"date", value:t.d || ""},
+        {id:"s", label:"Status", value:t.s, options:[{value:"todo",label:"Belum"},{value:"doing",label:"Proses"},{value:"done",label:"Selesai"}]}
+      ], function(v){
+        var nt = (v.t || "").trim(); if(!nt) return "Tugas belum diisi.";
+        t.t = nt.slice(0, 140);
+        t.d = /^\d{4}-\d{2}-\d{2}$/.test(v.d || "") ? v.d : "";
+        if(v.s === "todo" || v.s === "doing" || v.s === "done") t.s = v.s;
+        if(!t.d) t.c = ymOf(new Date());
+        save(); render();
+      }, "Simpan");
+    });
+    row.appendChild(st); row.appendChild(txt); row.appendChild(ed); row.appendChild(del);
     body.appendChild(row);
   });
 

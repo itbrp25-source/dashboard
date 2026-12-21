@@ -337,11 +337,37 @@
   .mcard textarea{width:100%;font-family:Consolas,"Courier New",monospace;font-size:.72rem;color:var(--ink);background:rgba(127,127,127,.12);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;}
 
   .azan{position:fixed;inset:0;z-index:200;background:rgba(10,15,25,.55);display:flex;align-items:center;justify-content:center;padding:20px;}
-  .azan-card{background:var(--card-solid);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:320px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4);}
-  .azan-icon{font-size:2.6rem;}
-  .azan-t{font-size:.85rem;color:var(--muted);margin:4px 0;}
-  .azan-n{font-size:1.6rem;font-weight:800;color:var(--accent);}
-  .azan-h{font-size:1.1rem;font-weight:700;margin:4px 0 16px;}
+  .azan-card{background:var(--card-solid);color:var(--ink);border:1px solid var(--line);border-radius:20px;max-width:360px;width:100%;padding:0;overflow:hidden;max-height:92vh;overflow-y:auto;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45);}
+  .azan-hero{padding:24px 20px 14px;background:linear-gradient(160deg,rgba(95,208,160,.28),rgba(95,208,160,.04));}
+  .azan-icon{font-size:2.8rem;line-height:1;}
+  .azan-t{font-size:.85rem;color:var(--muted);margin:6px 0 2px;}
+  .azan-n{font-size:1.8rem;font-weight:800;color:var(--accent);}
+  .azan-h{font-size:1.15rem;font-weight:700;margin:2px 0 4px;}
+  .azan-wave{display:none;justify-content:center;align-items:flex-end;gap:4px;height:22px;margin-top:6px;}
+  .azan-card.playing .azan-wave{display:flex;}
+  .azan-wave i{width:4px;background:var(--accent);border-radius:2px;height:6px;animation:wave 1s ease-in-out infinite;}
+  .azan-wave i:nth-child(2){animation-delay:.15s;} .azan-wave i:nth-child(3){animation-delay:.3s;} .azan-wave i:nth-child(4){animation-delay:.45s;} .azan-wave i:nth-child(5){animation-delay:.6s;}
+  @keyframes wave{0%,100%{height:5px;}50%{height:20px;}}
+  .azan-body{padding:16px 20px 20px;}
+  .azan-q{font-size:.95rem;line-height:1.6;font-style:italic;}
+  .azan-q::before{content:"“";color:var(--accent);font-size:1.6rem;vertical-align:-.3em;margin-right:2px;}
+  .azan-qs{font-size:.78rem;color:var(--muted);margin-top:6px;font-weight:600;}
+  .azan-act{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  .cdbanner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:150;width:min(92vw,420px);background:var(--card-solid);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+  .cdbanner[hidden]{display:none;}
+  .cd-row{display:flex;align-items:center;gap:10px;}
+  .cd-info{flex:1 1 auto;min-width:0;} .cd-l{font-size:.9rem;} .cd-s{font-size:.74rem;color:var(--muted);}
+  .cd-t{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);}
+  .cdbanner.urgent .cd-t{animation:cdp 1s ease-in-out infinite;}
+  @keyframes cdp{50%{opacity:.4;}}
+  .cd-x{font:inherit;font-size:1.3rem;border:none;background:transparent;color:var(--muted);cursor:pointer;line-height:1;}
+  .cd-bar{height:4px;border-radius:2px;background:rgba(127,127,127,.25);margin-top:8px;overflow:hidden;}
+  .cd-fill{height:100%;width:100%;background:var(--accent);transition:width 1s linear;}
+  .nasihat-card{cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:opacity .3s,transform .3s;}
+  .nasihat-card.swap{opacity:0;transform:translateY(4px);}
+  .nasihat-text{font-style:italic;line-height:1.55;}
+  .nasihat-src{font-size:.78rem;color:var(--muted);font-weight:600;}
+  .nasihat-hint{font-size:.7rem;color:var(--muted);opacity:.7;}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:300;background:#14202b;color:#fff;padding:10px 16px;border-radius:10px;font-size:.88rem;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw;}
 </style>
 </head>
@@ -442,9 +468,11 @@
 
   <section class="dsec">
     <h3>Suara adzan</h3>
+    <div class="frow"><label>Hitung mundur menjelang waktu sholat</label>
+      <div class="seg" id="cdSeg"><button type="button" data-v="0">Mati</button><button type="button" data-v="5">5 mnt</button><button type="button" data-v="10">10 mnt</button><button type="button" data-v="15">15 mnt</button></div></div>
     <div class="frow"><label for="adhanOn">Bunyikan saat waktu sholat</label><input type="checkbox" id="adhanOn"></div>
     <div class="fld"><label for="adhanFile">Pilih file suara adzan (mp3 / ogg / wav)</label><input type="file" id="adhanFile" accept="audio/*"></div>
-    <div style="display:flex;gap:6px"><input type="text" id="adhanUrl" placeholder="atau alamat https://...adzan.mp3"><button class="btn" type="button" id="adhanUrlBtn">Pakai</button></div>
+    <div style="display:flex;gap:6px"><input type="text" id="adhanUrl" placeholder="alamat https://...mp3 atau nama file: adzan.mp3"><button class="btn" type="button" id="adhanUrlBtn">Pakai</button></div>
     <div class="btnrow"><button class="btn" type="button" id="adhanTest">▶ Tes suara</button><button class="btn" type="button" id="adhanReset">Pakai nada bawaan</button></div>
     <div class="hint" id="adhanInfo"></div>
   </section>
@@ -487,13 +515,32 @@
 </div>
 
 <div class="azan" id="azan" hidden>
-  <div class="azan-card">
-    <div class="azan-icon">🕌</div>
-    <div class="azan-t">Telah masuk waktu sholat</div>
-    <div class="azan-n" id="azanName">-</div>
-    <div class="azan-h" id="azanTime">--:--</div>
-    <button class="btn pri" type="button" id="azanClose">Tutup</button>
+  <div class="azan-card" id="azanCard">
+    <div class="azan-hero">
+      <div class="azan-icon" id="azanIcon">🕌</div>
+      <div class="azan-t">Telah masuk waktu sholat</div>
+      <div class="azan-n" id="azanName">-</div>
+      <div class="azan-h" id="azanTime">--:--</div>
+      <div class="azan-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="azan-body">
+      <div class="azan-q" id="azanMsg"></div>
+      <div class="azan-qs" id="azanSrc"></div>
+      <div class="azan-act">
+        <button class="btn" type="button" id="azanStop" hidden>🔇 Hentikan suara</button>
+        <button class="btn pri" type="button" id="azanClose">Tutup</button>
+      </div>
+    </div>
   </div>
+</div>
+
+<div class="cdbanner" id="cdBanner" role="timer" aria-live="off" hidden>
+  <div class="cd-row">
+    <div class="cd-info"><div class="cd-l">Menuju waktu <b id="cdName">-</b></div><div class="cd-s">Saatnya mengambil wudhu & bersiap 🤲</div></div>
+    <div class="cd-t" id="cdTime">05:00</div>
+    <button class="cd-x" id="cdClose" type="button" aria-label="Sembunyikan hitung mundur">×</button>
+  </div>
+  <div class="cd-bar"><div class="cd-fill" id="cdFill"></div></div>
 </div>
 
 <script>
@@ -532,6 +579,7 @@ var BLOCK_TYPES = {
   prayer:  {label:"Waktu sholat",      size:"full", col:1},
   search:  {label:"Pencarian Google",  size:"full", col:1},
   tasks:   {label:"Tugas (daftar to-do)", size:"half", col:1},
+  nasihat: {label:"Nasihat hari ini", size:"full", col:1},
   notes:   {label:"Catatan cepat",     size:"full", col:1},
   agenda:  {label:"Agenda & kalender", size:"full", col:2},
   menu:    {label:"Menu",              size:"full", col:3, grow:true}
@@ -791,13 +839,14 @@ function normalize(p){
   });
   s.showRule = s.showRule !== false;
   s.fx = s.fx === "off" ? "off" : "on";
+  s.cd = [0, 5, 10, 15].indexOf(parseInt(s.cd, 10)) >= 0 ? parseInt(s.cd, 10) : 5;
   s.anim = ["off","soft","lively"].indexOf(s.anim) >= 0 ? s.anim : "lively";
   s.tabTitle = typeof s.tabTitle === "string" ? s.tabTitle.slice(0, 80) : "";
   s.favicon = typeof s.favicon === "string" && /^(data:image\/|https?:\/\/)/i.test(s.favicon) ? s.favicon : "";
   s.footer = typeof s.footer === "string" ? s.footer.slice(0, 120) : "ITBRP 2026";
   var ad = Object.assign({on:true, src:"", name:""}, (p && p.adhan) || {});
   ad.on = ad.on !== false;
-  if(!/^(https?:\/\/|data:audio\/)/i.test(ad.src || "")) ad.src = "";
+  if(!/^(https?:\/\/|data:audio\/)/i.test(ad.src || "") && !/^[\w\-.\/]+\.(mp3|ogg|wav|m4a|aac)$/i.test(ad.src || "")) ad.src = "";
   ad.name = String(ad.name || "").slice(0, 80);
   s.adhan = ad;
   var seen = {};
@@ -1023,26 +1072,79 @@ function chime(){
     });
   }catch(e){}
 }
-var adhanAudio = null;
-function stopAdhan(){ if(adhanAudio){ try{ adhanAudio.pause(); adhanAudio.currentTime = 0; }catch(e){} adhanAudio = null; } }
-function playAdhan(){
+// ===== Suara azan: diputar dari internet (repo GitHub abodehq/Athan-MP3), cadangan jsDelivr; bila gagal, nada bel =====
+var AZAN_BASE_RAW = "https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/";
+var AZAN_BASE_CDN = "https://cdn.jsdelivr.net/gh/abodehq/Athan-MP3@master/Sounds/";
+var AZAN_FILE = "Athan Makkah.mp3", AZAN_FILE_SUBUH = "Athan Al-fajer - Malek chebae.mp3";
+var PRAYER_ICONS = {Imsak:"🌙", Fajr:"🌅", Dhuhr:"☀️", Asr:"🌤️", Maghrib:"🌇", Isha:"🌃"};
+var NASIHAT_UMUM = [
+  {t:"Sesungguhnya sholat itu mencegah dari perbuatan keji dan mungkar.", s:"QS. Al-Ankabut: 45"},
+  {t:"Jadikanlah sabar dan sholat sebagai penolongmu.", s:"QS. Al-Baqarah: 153"},
+  {t:"Dirikanlah sholat untuk mengingat Aku.", s:"QS. Thaha: 14"},
+  {t:"Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.", s:"QS. Ar-Ra'd: 28"},
+  {t:"Amalan yang paling dicintai Allah adalah sholat pada waktunya.", s:"HR. Bukhari & Muslim"},
+  {t:"Amal pertama yang dihisab dari seorang hamba pada hari kiamat adalah sholatnya.", s:"HR. Tirmidzi"},
+  {t:"Tidak ada kesibukan yang terlalu penting untuk menunda panggilan-Nya.", s:""},
+  {t:"Sholat bukan beban, melainkan tempat istirahat bagi jiwa di tengah lelahnya dunia.", s:""},
+  {t:"Sholat di awal waktu adalah cara terbaik menghargai waktu yang Allah titipkan.", s:""}
+];
+var NASIHAT_WAKTU = {
+  Fajr:[{t:"Barangsiapa menunaikan sholat Subuh, ia berada dalam jaminan perlindungan Allah.", s:"HR. Muslim"},{t:"Awali harimu dengan sujud; hari yang dibuka dengan mengingat Allah akan terasa lebih ringan.", s:""}],
+  Dhuhr:[{t:"Tinggalkan sejenak pekerjaanmu. Beristirahatlah bersama Allah, lalu lanjutkan dengan hati yang lebih tenang.", s:""}],
+  Asr:[{t:"Peliharalah semua sholat(mu), dan (peliharalah) sholat wustha.", s:"QS. Al-Baqarah: 238"},{t:"Sore hari adalah waktu yang mudah terlalaikan. Jangan biarkan kesibukan menunda Ashar.", s:""}],
+  Maghrib:[{t:"Senja adalah waktu pulang. Pulanglah kepada Allah sebelum pulang ke rumah.", s:""},{t:"Segerakan Maghrib; sempatkan berdoa, sebab waktu senja penuh ketenangan.", s:""}],
+  Isha:[{t:"Barangsiapa sholat Isya berjamaah, seakan-akan ia sholat separuh malam.", s:"HR. Muslim"},{t:"Tutup harimu dengan sholat dan syukur. Hati yang tenang membuat tidur lebih nyenyak.", s:""}]
+};
+function pickNasihat(key){ var pool = (NASIHAT_WAKTU[key] || []).concat(NASIHAT_UMUM); return pool[Math.floor(Math.random() * pool.length)]; }
+
+var azanAudio = new Audio(); azanAudio.preload = "auto";
+function azanSources(key){
+  var list = [];
+  if(state.adhan && state.adhan.src) list.push(state.adhan.src);
+  [AZAN_BASE_RAW, AZAN_BASE_CDN].forEach(function(b){ if(key === "Fajr") list.push(b + encodeURIComponent(AZAN_FILE_SUBUH)); });
+  [AZAN_BASE_RAW, AZAN_BASE_CDN].forEach(function(b){ list.push(b + encodeURIComponent(AZAN_FILE)); });
+  return list;
+}
+function setPlaying(on){ var c = document.getElementById("azanCard"); if(c) c.classList.toggle("playing", on); }
+["playing"].forEach(function(ev){ azanAudio.addEventListener(ev, function(){ setPlaying(true); document.getElementById("azanStop").hidden = false; }); });
+["pause","ended","error"].forEach(function(ev){ azanAudio.addEventListener(ev, function(){ setPlaying(false); }); });
+azanAudio.addEventListener("ended", function(){ document.getElementById("azanStop").hidden = true; });
+function stopAdhan(){
+  try{ azanAudio.pause(); azanAudio.currentTime = 0; }catch(e){}
+  var b = document.getElementById("azanStop"); if(b) b.hidden = true; setPlaying(false);
+}
+function playAdhan(key){
   stopAdhan();
-  if(state.adhan && state.adhan.src){
-    try{
-      adhanAudio = new Audio(state.adhan.src);
-      var pr = adhanAudio.play();
-      if(pr && pr.catch) pr.catch(function(){ chime(); });
-      return;
-    }catch(e){}
-  }
-  chime();
+  var queue = azanSources(key);
+  (function next(){
+    var src = queue.shift();
+    if(!src){ chime(); return; }
+    azanAudio.src = src;
+    var p = azanAudio.play();
+    if(p && p.then){ p.catch(function(err){ if(err && err.name === "NotAllowedError") chime(); else next(); }); }
+  })();
+}
+function showAzan(label, time, key){
+  document.getElementById("azanName").textContent = label;
+  document.getElementById("azanTime").textContent = time;
+  document.getElementById("azanIcon").textContent = PRAYER_ICONS[key] || "🕌";
+  var n = pickNasihat(key);
+  document.getElementById("azanMsg").textContent = n.t;
+  document.getElementById("azanSrc").textContent = n.s ? "— " + n.s : "";
+  document.getElementById("azan").hidden = false;
 }
 // browser hanya mengizinkan suara otomatis setelah halaman pernah diklik/disentuh
 function unlockAudio(){
   document.removeEventListener("pointerdown", unlockAudio); document.removeEventListener("keydown", unlockAudio);
-  try{ var C = window.AudioContext || window.webkitAudioContext; if(C){ var c = new C(); c.resume(); setTimeout(function(){ c.close(); }, 200); } }catch(e){}
+  try{
+    azanAudio.muted = true;
+    var p = azanAudio.play();
+    var restore = function(){ azanAudio.pause(); azanAudio.currentTime = 0; azanAudio.muted = false; };
+    if(p && p.then) p.then(restore).catch(function(){ azanAudio.muted = false; }); else restore();
+  }catch(e){ azanAudio.muted = false; }
 }
 document.addEventListener("pointerdown", unlockAudio); document.addEventListener("keydown", unlockAudio);
+document.getElementById("azanStop").addEventListener("click", stopAdhan);
 document.getElementById("azanClose").addEventListener("click", function(){ document.getElementById("azan").hidden = true; stopAdhan(); });
 setInterval(function(){
   if(!prayer.timings || !hasBlock("prayer")) return;
@@ -1052,10 +1154,8 @@ setInterval(function(){
     var t = cleanTime(prayer.timings[k]);
     if(t === now && !done[k]){
       done[k] = true; saveNotified(done);
-      document.getElementById("azanName").textContent = AZAN_LABEL[k];
-      document.getElementById("azanTime").textContent = t;
-      document.getElementById("azan").hidden = false;
-      if(!state.adhan || state.adhan.on) playAdhan();
+      showAzan(AZAN_LABEL[k], t, k);
+      if(!state.adhan || state.adhan.on) playAdhan(k);
     }
   });
 }, 20000);
@@ -1202,6 +1302,21 @@ var WIDGETS = {
     return card;
   },
 
+  nasihat: function(){
+    var card = el("div", "card nasihat-card");
+    card.title = "Ketuk untuk nasihat berikutnya";
+    card.appendChild(el("div", "w-title", "✨ Nasihat hari ini"));
+    var t = el("div", "nasihat-text"), sr = el("div", "nasihat-src");
+    function setN(){ var n = NASIHAT_UMUM[nasihatIdx]; t.textContent = "“" + n.t + "”"; sr.textContent = n.s ? "— " + n.s : ""; }
+    setN();
+    function next(){ card.classList.add("swap"); setTimeout(function(){ nasihatIdx = (nasihatIdx + 1) % NASIHAT_UMUM.length; setN(); card.classList.remove("swap"); }, 300); }
+    card.addEventListener("click", next);
+    tickers.push((function(){ var c = 0; return function(){ if(++c % 20 === 0 && !document.hidden && card.isConnected) next(); }; })());
+    card.appendChild(t); card.appendChild(sr);
+    card.appendChild(el("div", "nasihat-hint", "Ketuk untuk nasihat berikutnya"));
+    return card;
+  },
+
   notes: function(){
     var card = el("div", "card w-notes");
     card.appendChild(el("div", "w-title", "Catatan cepat"));
@@ -1231,6 +1346,7 @@ var AG_KINDS = [
   {value:"akad",  label:"Akademik / kegiatan"}
 ];
 var BULAN_FULL = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+var nasihatIdx = Math.floor(Math.random() * 9);
 var taskUI = {filter:"all", offset:0, scroll:0};
 var agendaUI = {filter:"all", offset:0, scroll:0};   // offset = selisih bulan dari bulan berjalan (0 = bulan ini)
 
@@ -2150,6 +2266,38 @@ function applyFx(){
 window.addEventListener("resize", function(){ if(fx.kind){ var k = fx.kind; fx.kind = ""; cancelAnimationFrame(fx.raf); fx.raf = 0; applyFx(); } });
 document.addEventListener("visibilitychange", function(){ if(document.hidden){ cancelAnimationFrame(fx.raf); fx.raf = 0; } else if(fx.kind){ var k = fx.kind; fx.kind = ""; applyFx(); } });
 
+// ===== Hitung mundur menuju waktu sholat =====
+var cdDismissed = "", cdChimed = {};
+function baseTitle(){ return state.tabTitle || state.title || "Aplikasi ADMIN"; }
+function hideCd(){ var b = document.getElementById("cdBanner"); if(b && !b.hidden){ b.hidden = true; b.classList.remove("urgent"); } if(document.title !== baseTitle()) document.title = baseTitle(); }
+function updateCountdown(){
+  var banner = document.getElementById("cdBanner");
+  if(!banner) return;
+  if(!state.cd || !prayer.timings || !hasBlock("prayer")){ hideCd(); return; }
+  var n = new Date(), nowSec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(), nextKey = null, diff = Infinity;
+  AZAN_KEYS.forEach(function(k){
+    var t = cleanTime(prayer.timings[k]).split(":"); if(t.length < 2) return;
+    var d = (parseInt(t[0], 10) * 3600 + parseInt(t[1], 10) * 60) - nowSec;
+    if(d > 0 && d < diff){ diff = d; nextKey = k; }
+  });
+  var total = state.cd * 60, id = todayKey() + nextKey;
+  if(!nextKey || diff > total || cdDismissed === id){ hideCd(); return; }
+  var mm = pad(Math.floor(diff / 60)), ss = pad(diff % 60);
+  document.getElementById("cdName").textContent = AZAN_LABEL[nextKey];
+  document.getElementById("cdTime").textContent = mm + ":" + ss;
+  document.getElementById("cdFill").style.width = (diff / total * 100) + "%";
+  banner.classList.toggle("urgent", diff <= 10);
+  banner.hidden = false;
+  document.title = "⏳ " + mm + ":" + ss + " " + AZAN_LABEL[nextKey];
+  if(diff >= total - 3 && !cdChimed[id]){ cdChimed[id] = true; if(!state.adhan || state.adhan.on) chime(); }
+}
+document.getElementById("cdClose").addEventListener("click", function(){
+  var name = document.getElementById("cdName").textContent;
+  Object.keys(AZAN_LABEL).forEach(function(k){ if(AZAN_LABEL[k] === name) cdDismissed = todayKey() + k; });
+  hideCd();
+});
+setInterval(updateCountdown, 1000);
+
 function render(){ renderCore(); applyFx(); }
 function renderCore(){
   tickers = [];
@@ -2225,7 +2373,7 @@ function syncDrawer(){
   $("c1").value = bg.c1; $("c2").value = bg.c2; $("c3").value = bg.c3;
   $("animChk").checked = !!bg.anim; $("logoChk").checked = !!bg.logos;
   $("dim").value = bg.dim;
-  setSeg("textSeg", bg.text); setSeg("colSeg", state.menuCols); setSeg("layoutSeg", state.layout); setSeg("animSeg", state.anim); setSeg("fxSeg", state.fx);
+  setSeg("textSeg", bg.text); setSeg("colSeg", state.menuCols); setSeg("layoutSeg", state.layout); setSeg("animSeg", state.anim); setSeg("fxSeg", state.fx); setSeg("cdSeg", state.cd);
   $("pageW").value = String(state.pageWidth);
   if(!$("pageW").value){ $("pageW").value = "760"; }
   $("tabIn").value = state.tabTitle; $("titleIn").value = state.title; $("ruleChk").checked = state.showRule !== false; $("footIn").value = state.footer;
@@ -2274,6 +2422,10 @@ function bindDrawer(){
     var v = e.target.dataset && e.target.dataset.v; if(!v) return;
     state.layout = v; save(); render(); syncDrawer();
   });
+  $("cdSeg").addEventListener("click", function(e){
+    var v = e.target.dataset && e.target.dataset.v; if(v === undefined) return;
+    state.cd = parseInt(v, 10); save(); syncDrawer(); updateCountdown();
+  });
   $("fxSeg").addEventListener("click", function(e){
     var v = e.target.dataset && e.target.dataset.v; if(!v) return;
     state.fx = v; save(); applyFx(); syncDrawer();
@@ -2312,7 +2464,7 @@ function bindDrawer(){
     $("adhanOn").checked = !!state.adhan.on;
     $("adhanInfo").textContent = state.adhan.src
       ? "Suara: " + (state.adhan.name || state.adhan.src.slice(0, 60)) + ". Browser baru mengizinkan suara otomatis setelah halaman ini pernah Anda klik."
-      : "Belum ada file adzan, memakai nada bel bawaan. Pilih file mp3 adzan agar berbunyi adzan. Browser baru mengizinkan suara otomatis setelah halaman ini pernah Anda klik.";
+      : "Memakai azan dari internet (Athan Makkah, Subuh: Al-Fajer). Butuh koneksi internet; bila gagal, berbunyi nada bel. Anda juga bisa memakai file sendiri. Browser baru mengizinkan suara otomatis setelah halaman ini pernah Anda klik.";
   }
   syncAdhan();
   function syncTaskInfo(){
@@ -2337,10 +2489,12 @@ function bindDrawer(){
   });
   $("adhanUrlBtn").addEventListener("click", function(){
     var u = $("adhanUrl").value.trim();
-    if(!/^https?:\/\//i.test(u)){ toast("Alamat harus diawali https://"); return; }
+    if(!/^https?:\/\//i.test(u) && !/^[\w\-.\/]+\.(mp3|ogg|wav|m4a|aac)$/i.test(u)){ toast("Isi alamat https://... atau nama file seperti adzan.mp3"); return; }
     state.adhan.src = u; state.adhan.name = u.split("/").pop(); save(); syncAdhan(); toast("Alamat suara dipakai.");
   });
-  $("adhanTest").addEventListener("click", function(){ playAdhan(); });
+  $("adhanTest").addEventListener("click", function(){
+    var n = new Date(); showAzan("Tes Azan", pad(n.getHours()) + ":" + pad(n.getMinutes()), "Dhuhr"); playAdhan("Dhuhr");
+  });
   $("adhanReset").addEventListener("click", function(){ state.adhan.src = ""; state.adhan.name = ""; $("adhanFile").value = ""; save(); syncAdhan(); stopAdhan(); });
   $("logoFile").addEventListener("change", function(e){
     var f = e.target.files && e.target.files[0]; if(!f) return;

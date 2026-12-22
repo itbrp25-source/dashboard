@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aplikasi ADMIN</title>
+<title>Dashboard Admin PDDIKTI</title>
 <style>
   :root{
     --font-main:"Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
@@ -393,6 +393,16 @@
   /* scrollbar disembunyikan di halaman utama (tetap bisa di-scroll dengan roda mouse/sentuh) */
   html,body,.col,.block,.block *{scrollbar-width:none;}
   html::-webkit-scrollbar,body::-webkit-scrollbar,.col::-webkit-scrollbar,.block::-webkit-scrollbar,.block *::-webkit-scrollbar{display:none;width:0;height:0;}
+  /* jadwal sholat menyesuaikan lebar & tinggi kotak */
+  .w-prayer{container-type:inline-size;display:flex;flex-direction:column;}
+  .w-prayer .pgrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;flex:1 1 auto;min-height:0;}
+  @container (min-width:400px){.w-prayer .pgrid{grid-template-columns:repeat(6,minmax(0,1fr));}}
+  .w-prayer .pc{padding:5px 2px;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:10px;}
+  .w-prayer .pc .n{font-size:clamp(.56rem,2.3cqw,.72rem);letter-spacing:.2px;}
+  .w-prayer .pc .t{font-size:clamp(.8rem,3.5cqw,1.1rem);margin-top:2px;}
+  .block.hfix > .w-prayer .pcd{margin-top:6px;font-size:.78rem;flex:none;}
+  .block.hfix > .w-prayer .w-title{margin-bottom:6px;}
+  .w-tasks .ag-nav{width:100%;}
 </style>
 </head>
 <body>
@@ -436,20 +446,20 @@
     <div class="fld">
       <label for="bgFile">Atau pakai gambar sendiri</label>
       <input type="file" id="bgFile" accept="image/*">
-      <div style="display:flex;gap:6px"><input type="text" id="bgUrl" placeholder="https://alamat-gambar.jpg"><button class="btn" type="button" id="bgUrlBtn">Pakai</button></div>
+      <div style="display:none;gap:6px"><input type="text" id="bgUrl" placeholder="https://alamat-gambar.jpg"><button class="btn" type="button" id="bgUrlBtn">Pakai</button></div>
     </div>
     <div class="frow"><label for="dim">Redupkan gambar</label><input type="range" id="dim" min="0" max="0.8" step="0.05"></div>
     <div class="frow"><label>Warna tulisan</label>
       <div class="seg" id="textSeg"><button type="button" data-v="light">Putih</button><button type="button" data-v="dark">Gelap</button></div></div>
-    <div class="frow"><label for="logoChk">Logo melayang</label><input type="checkbox" id="logoChk"></div>
-    <div class="fld">
+    <div class="frow" style="display:none"><label for="logoChk">Logo melayang</label><input type="checkbox" id="logoChk"></div>
+    <div class="fld" style="display:none">
       <label for="logoFile">Ganti gambar logo melayang</label>
       <input type="file" id="logoFile" accept="image/*">
       <button class="btn" type="button" id="logoReset">Kembalikan logo contoh</button>
     </div>
   </section>
 
-  <section class="dsec">
+  <section class="dsec" style="display:none">
     <h3>Logo header</h3>
     <div class="frow"><label for="logoShow">Tampilkan logo</label><input type="checkbox" id="logoShow"></div>
     <div class="fld">
@@ -477,12 +487,12 @@
     <div class="fld"><label for="tabIn">Nama di tab browser (kosong = sama dengan judul)</label><input type="text" id="tabIn"></div>
     <div class="fld"><label for="favFile">Ikon/logo di tab browser</label><input type="file" id="favFile" accept="image/*"></div>
     <div class="btnrow"><button class="btn" type="button" id="favReset">Hapus ikon tab</button></div>
-    <div class="frow"><label for="ruleChk">Tampilkan garis di bawah judul</label><input type="checkbox" id="ruleChk"></div>
+    <div class="frow" style="display:none"><label for="ruleChk">Tampilkan garis di bawah judul</label><input type="checkbox" id="ruleChk"></div>
     <div class="fld"><label for="footIn">Tulisan di bawah halaman (kosongkan untuk menghilangkan)</label><input type="text" id="footIn"></div>
-    <div class="hint">Satu layar: zona Atas (selebar layar), lalu Kiri bawah dan Kanan bawah berdampingan. Tekan ⚙ Atur lalu seret kartu lewat ⠿ ke zona mana pun, atau pakai ↑ ↓ ◀ ▶. Lebar halaman dan tombol ½ hanya berlaku di mode Memanjang.</div>
+    <div class="hint" style="display:none">Satu layar: zona Atas (selebar layar), lalu Kiri bawah dan Kanan bawah berdampingan. Tekan ⚙ Atur lalu seret kartu lewat ⠿ ke zona mana pun, atau pakai ↑ ↓ ◀ ▶. Lebar halaman dan tombol ½ hanya berlaku di mode Memanjang.</div>
   </section>
 
-  <section class="dsec">
+  <section class="dsec" style="display:none">
     <h3>Tugas</h3>
     <form id="taskForm">
       <div class="fld"><label for="taskTxt">Tugas baru</label><input type="text" id="taskTxt" maxlength="140" placeholder="Tulis tugas..."></div>
@@ -494,14 +504,14 @@
 
   <section class="dsec">
     <h3>Tampilan lanjutan</h3>
-    <div class="frow"><label>Animasi latar bertema</label>
+    <div class="frow" style="display:none"><label>Animasi latar bertema</label>
       <div class="seg" id="bgfxSeg"><button type="button" data-v="off">Mati</button><button type="button" data-v="akademik">🎓</button><button type="button" data-v="salju">❄️</button><button type="button" data-v="gelembung">🫧</button><button type="button" data-v="bintang">✨</button><button type="button" data-v="konfeti">🎉</button></div></div>
-    <div class="frow"><label for="liteChk">Mode hemat RAM (matikan animasi, blur, dan efek cuaca)</label><input type="checkbox" id="liteChk"></div>
+    <div class="frow" style="display:none"><label for="liteChk">Mode hemat RAM (matikan animasi, blur, dan efek cuaca)</label><input type="checkbox" id="liteChk"></div>
     <div class="frow"><label for="pulauChk">Notifikasi pop-up di atas layar (azan, hitung mundur, agenda hari ini)</label><input type="checkbox" id="pulauChk"></div>
     <div class="btnrow"><button class="btn" type="button" id="pulauTest">▶ Tes notifikasi</button></div>
   </section>
 
-  <section class="dsec">
+  <section class="dsec" style="display:none">
     <h3>Lokasi (cuaca &amp; jadwal sholat)</h3>
     <div class="frow"><label>Sumber lokasi</label>
       <div class="seg" id="locSeg"><button type="button" data-v="auto">Otomatis</button><button type="button" data-v="manual">Manual</button></div></div>
@@ -518,9 +528,9 @@
       <div class="seg" id="cdSeg"><button type="button" data-v="0">Mati</button><button type="button" data-v="5">5 mnt</button><button type="button" data-v="10">10 mnt</button><button type="button" data-v="15">15 mnt</button></div></div>
     <div class="frow"><label for="adhanOn">Bunyikan saat waktu sholat</label><input type="checkbox" id="adhanOn"></div>
     <div class="fld"><label for="adhanFile">Pilih file suara adzan (mp3 / ogg / wav)</label><input type="file" id="adhanFile" accept="audio/*"></div>
-    <div style="display:flex;gap:6px"><input type="text" id="adhanUrl" placeholder="alamat https://...mp3 atau nama file: adzan.mp3"><button class="btn" type="button" id="adhanUrlBtn">Pakai</button></div>
+    <div style="display:none;gap:6px"><input type="text" id="adhanUrl" placeholder="alamat https://...mp3 atau nama file: adzan.mp3"><button class="btn" type="button" id="adhanUrlBtn">Pakai</button></div>
     <div class="btnrow"><button class="btn" type="button" id="adhanTest">▶ Tes suara</button><button class="btn" type="button" id="adhanReset">Pakai nada bawaan</button></div>
-    <div class="hint" id="adhanInfo"></div>
+    <div class="hint" id="adhanInfo" style="display:none"></div>
   </section>
 
   <section class="dsec">
@@ -547,7 +557,7 @@
       <button class="btn warn" type="button" id="resetBtn">Reset semua</button>
     </div>
     <input type="file" id="impFile" accept="application/json" hidden>
-    <div class="hint">Pengaturan tersimpan otomatis di browser ini. "Salin sebagai bawaan" menghasilkan teks yang ditempel ke file index.html agar semua komputer memakai tampilan ini. Ekspor memindahkannya ke satu komputer saja.</div>
+    <div class="hint" style="display:none">Pengaturan tersimpan otomatis di browser ini. "Salin sebagai bawaan" menghasilkan teks yang ditempel ke file index.html agar semua komputer memakai tampilan ini. Ekspor memindahkannya ke satu komputer saja.</div>
   </section>
 </aside>
 
@@ -1304,7 +1314,7 @@ var WIDGETS = {
   },
 
   prayer: function(){
-    var card = el("div", "card");
+    var card = el("div", "card w-prayer");
     var title = el("div", "w-title", "Waktu sholat");
     if(prayer.status === "ready"){ title.appendChild(el("span", "ploc", "  ·  " + prayer.label)); }
     var bell = el("button", "bell", state.adhan.on ? "🔔 Adzan" : "🔕 Adzan"); bell.type = "button";
@@ -1453,6 +1463,18 @@ WIDGETS.tasks = function(){
     tb.addEventListener("click", function(){ taskUI.offset = 0; taskUI.scroll = 0; render(); });
     nav.appendChild(tb);
   }
+  var addT = el("button", "chip", "+ Tambah"); addT.type = "button"; addT.style.marginLeft = "auto"; addT.setAttribute("aria-label", "Tambah tugas");
+  addT.addEventListener("click", function(){
+    openForm("Tambah tugas", [
+      {id:"t", label:"Tugas baru", value:""},
+      {id:"d", label:"Tenggat (boleh dikosongkan)", type:"date", value:""}
+    ], function(v){
+      var nt = (v.t || "").trim(); if(!nt) return "Tugas belum diisi.";
+      state.tasks.unshift({id:uid(), t:nt.slice(0, 140), s:"todo", d:/^\d{4}-\d{2}-\d{2}$/.test(v.d || "") ? v.d : "", c:ymOf(new Date())});
+      save(); render(); toast("Tugas ditambahkan.");
+    }, "Tambah");
+  });
+  nav.appendChild(addT);
   head.appendChild(nav);
 
   var inMonth = state.tasks.filter(function(t){
@@ -2448,7 +2470,7 @@ function syncDrawer(){
   var list = $("addonList"); list.innerHTML = "";
   Object.keys(BLOCK_TYPES).forEach(function(t){
     if(t === "hero") return;
-    if(t === "menu") return;
+    if(t === "menu" || t === "notes") return;
     var present = hasBlock(t);
     var row = el("div", "addon-row");
     row.appendChild(el("span", "", BLOCK_TYPES[t].label));

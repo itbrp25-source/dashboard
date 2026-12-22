@@ -390,6 +390,9 @@
   .calev{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;padding:5px 0;border-bottom:1px solid rgba(127,127,127,.18);}
   .calev b.dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;}
   .calev small{opacity:.65;display:block;}
+  /* scrollbar disembunyikan di halaman utama (tetap bisa di-scroll dengan roda mouse/sentuh) */
+  html,body,.col,.block,.block *{scrollbar-width:none;}
+  html::-webkit-scrollbar,body::-webkit-scrollbar,.col::-webkit-scrollbar,.block::-webkit-scrollbar,.block *::-webkit-scrollbar{display:none;width:0;height:0;}
 </style>
 </head>
 <body>

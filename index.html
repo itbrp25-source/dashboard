@@ -403,6 +403,31 @@
   .block.hfix > .w-prayer .pcd{margin-top:6px;font-size:.78rem;flex:none;}
   .block.hfix > .w-prayer .w-title{margin-bottom:6px;}
   .w-tasks .ag-nav{width:100%;}
+  /* ===== gaya menu & submenu ===== */
+  ul.menu.ms-inline,ul.menu.ms-popover,ul.menu.ms-folder{align-items:start;}
+  ul.menu.ms-inline li.group.open,ul.menu.ms-popover li.group.open,ul.menu.ms-folder li.group.open{grid-column:auto;}
+  ul.menu.ms-inline ul.submenu{margin:8px 0 2px 12px;padding-left:12px;}
+  ul.submenu.pop{position:fixed;z-index:120;display:flex;flex-direction:column;gap:8px;margin:0;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card-solid);color:var(--ink);box-shadow:0 18px 40px rgba(0,0,0,.45);overflow:auto;animation:popIn .18s ease both;}
+  @keyframes popIn{from{opacity:0;transform:translateY(-6px) scale(.97);}to{opacity:1;transform:none;}}
+  ul.menu.ms-cards li.group{grid-column:1/-1;}
+  .mg-card{border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--card);padding:12px;}
+  .mg-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-weight:700;}
+  .mg-head .mn{flex:1 1 auto;}
+  ul.mg-items{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(var(--mc,2),minmax(0,1fr));}
+  @media (max-width:640px){ul.mg-items{grid-template-columns:minmax(0,1fr);}}
+  .mt-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px;}
+  .mt-chip{font:inherit;font-size:.9rem;font-weight:600;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .15s,background .15s;}
+  .mt-chip:hover{transform:translateY(-1px);}
+  .mt-chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent;}
+  .mt-chip .mi{width:26px;height:26px;border-radius:8px;font-size:.9rem;}
+  .fd-card{max-width:560px;width:100%;}
+  .fd-card h2{margin:0 0 14px;font-size:1.1rem;display:flex;align-items:center;gap:10px;}
+  .fd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;max-height:60vh;overflow:auto;padding:2px;}
+  .fd-grid .menu-btn{flex-direction:column;justify-content:flex-start;padding:14px 8px;text-align:center;gap:8px;height:100%;}
+  .fd-grid .mi{width:56px;height:56px;border-radius:16px;font-size:1.6rem;}
+  .fd-grid .mn{white-space:normal;font-size:.82rem;text-align:center;overflow:visible;flex:0 1 auto;}
+  .fd-grid .ar,.fd-grid .gc{display:none;}
+  #fdDlg:not([hidden]) .fd-card{animation:popIn .22s ease both;}
 </style>
 </head>
 <body>
@@ -481,6 +506,8 @@
       <div class="seg" id="fxSeg"><button type="button" data-v="off">Mati</button><button type="button" data-v="on">Hidup</button></div></div>
     <div class="frow"><label>Animasi menu & ikon</label>
       <div class="seg" id="animSeg"><button type="button" data-v="off">Mati</button><button type="button" data-v="soft">Lembut</button><button type="button" data-v="lively">Hidup</button></div></div>
+    <div class="fld"><label for="msSel">Gaya menu &amp; submenu</label>
+      <select id="msSel"><option value="inline">1 · Buka di tempat</option><option value="popover">2 · Pop-up mengambang</option><option value="folder">3 · Folder (jendela ikon)</option><option value="tabs">4 · Tab grup</option><option value="cards">5 · Kartu grup terbuka</option></select></div>
     <div class="frow"><label>Kolom menu</label>
       <div class="seg" id="colSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
     <div class="fld" style="display:none"><label for="titleIn">Judul halaman</label><input type="text" id="titleIn"></div>
@@ -561,6 +588,7 @@
   </section>
 </aside>
 
+<div class="modal" id="fdDlg" hidden><div class="mcard fd-card"><h2 id="fdTitle"></h2><div class="fd-grid" id="fdGrid"></div><div class="btnrow" style="margin-top:14px"><button class="btn pri" type="button" id="fdClose">Tutup</button></div></div></div>
 <div class="modal" id="modal" hidden>
   <form class="mcard" id="mform" novalidate>
     <h2 id="mtitle"></h2>
@@ -905,6 +933,7 @@ function normalize(p){
   s.pulau = !(p && p.pulau === false);
   s.lite = !!(p && p.lite);
   s.bgfx = ["off","akademik","salju","gelembung","bintang","konfeti"].indexOf(s.bgfx) >= 0 ? s.bgfx : "off";
+  s.menuStyle = ["inline","popover","folder","tabs","cards"].indexOf(s.menuStyle) >= 0 ? s.menuStyle : "inline";
   s.cd = [0, 5, 10, 15].indexOf(parseInt(s.cd, 10)) >= 0 ? parseInt(s.cd, 10) : 5;
   s.anim = ["off","soft","lively"].indexOf(s.anim) >= 0 ? s.anim : "lively";
   s.tabTitle = typeof s.tabTitle === "string" ? s.tabTitle.slice(0, 80) : "";
@@ -1078,6 +1107,7 @@ function hasBlock(type){ return state.blocks.some(function(b){ return b.type ===
 
 function ensurePrayer(){
   if(!hasBlock("prayer") || prayer.status === "loading") return;
+  if(prayer.status === "error" && Date.now() < (prayer.retry || 0)) return;
   if(prayer.status === "ready" && prayer.dayKey === todayKey()) return;
   prayer.status = "loading";
   getCoords().then(function(c){
@@ -1089,7 +1119,7 @@ function ensurePrayer(){
       prayer.timings = j.data.timings; prayer.label = c.label; prayer.status = "ready"; prayer.dayKey = todayKey();
       render();
     });
-  }).catch(function(){ prayer.status = "error"; render(); });
+  }).catch(function(){ prayer.status = "error"; prayer.retry = Date.now() + 60000; render(); setTimeout(function(){ if(prayer.status === "error") render(); }, 61000); });
 }
 
 var WCODE = {0:["☀️","Cerah"],1:["🌤️","Cerah berawan"],2:["⛅","Berawan sebagian"],3:["☁️","Mendung"],45:["🌫️","Berkabut"],48:["🌫️","Kabut tebal"],51:["🌦️","Gerimis ringan"],53:["🌦️","Gerimis"],55:["🌧️","Gerimis lebat"],61:["🌦️","Hujan ringan"],63:["🌧️","Hujan sedang"],65:["🌧️","Hujan lebat"],80:["🌦️","Hujan lokal"],81:["🌧️","Hujan lokal"],82:["⛈️","Hujan deras"],95:["⛈️","Badai petir"],96:["⛈️","Petir + hujan es"],99:["⛈️","Petir + hujan es"]};
@@ -1108,6 +1138,7 @@ function weatherTheme(){
 }
 function ensureWeather(force){
   if(!(hasBlock("weather") || hasBlock("hero")) || weather.status === "loading") return;
+  if(weather.status === "error" && Date.now() < (weather.retry || 0) && !force) return;
   if(weather.status === "ready" && !force) return;
   weather.status = "loading";
   getCoords().then(function(c){
@@ -1119,7 +1150,7 @@ function ensureWeather(force){
     }).then(function(j){
       weather.data = j.current; weather.label = c.label; weather.status = "ready"; render();
     });
-  }).catch(function(){ weather.status = "error"; render(); });
+  }).catch(function(){ weather.status = "error"; weather.retry = Date.now() + 60000; render(); setTimeout(function(){ if(weather.status === "error") render(); }, 61000); });
 }
 setInterval(function(){ if(weather.status === "ready") ensureWeather(true); }, 10 * 60 * 1000);
 
@@ -1895,45 +1926,121 @@ function makeLink(item){
   return a;
 }
 
+var menuUI = {tab:""};
+function closePops(){
+  Array.prototype.forEach.call(document.querySelectorAll("ul.submenu.pop"), function(sub){
+    var li = sub._home; sub.classList.remove("pop"); sub.classList.remove("open"); sub.removeAttribute("style");
+    if(li && li.isConnected){ li.appendChild(sub); li.classList.remove("open"); var bt = li.querySelector(".group-btn"); if(bt) bt.setAttribute("aria-expanded", "false"); } else sub.remove();
+  });
+}
+document.addEventListener("click", function(e){ if(!e.target.closest || (!e.target.closest("ul.submenu.pop") && !e.target.closest(".ms-popover .group-btn"))) closePops(); });
+window.addEventListener("resize", closePops);
+window.addEventListener("scroll", closePops, true);
+function openFolder(g){
+  document.getElementById("fdTitle").textContent = "";
+  document.getElementById("fdTitle").appendChild(makeIcon(g)); document.getElementById("fdTitle").appendChild(document.createTextNode(g.name));
+  var grid = document.getElementById("fdGrid"); grid.innerHTML = "";
+  if(!g.items.length) grid.appendChild(el("div", "empty", "Grup kosong."));
+  g.items.forEach(function(it){ grid.appendChild(makeLink(it)); });
+  document.getElementById("fdDlg").hidden = false;
+}
+document.getElementById("fdClose").addEventListener("click", function(){ document.getElementById("fdDlg").hidden = true; });
+document.getElementById("fdDlg").addEventListener("click", function(e){
+  if(e.target === this){ this.hidden = true; return; }
+  var a = e.target.closest && e.target.closest("a");
+  if(a && a.getAttribute("href") && a.getAttribute("href") !== "#") setTimeout(function(){ document.getElementById("fdDlg").hidden = true; }, 150);
+});
+
 function buildMenuBlock(){
+  closePops();
   var wrap = el("div", "menu-wrap");
   if(!state.menu.length){ wrap.appendChild(el("div", "empty", "Belum ada menu. Buka Atur lalu tekan + Tambah menu.")); return wrap; }
-  var ul = el("ul", "menu cols-" + state.menuCols);
+  var sty = editing() ? "inline" : (state.menuStyle || "inline");
+  var ul = el("ul", "menu cols-" + state.menuCols + " ms-" + sty);
+  var groups = [];
 
   state.menu.forEach(function(e, idx){
-    var li = el("li", e.type === "group" ? "group" + (e.open ? " open" : "") : "");
+    var li = el("li", e.type === "group" ? "group" + (e.open && (sty === "inline" || sty === "popover") ? " open" : "") : "");
     if(e.type === "group"){
+      if(sty === "tabs"){ groups.push(e); return; }
+      if(sty === "cards"){
+        var card = el("div", "mg-card"), head = el("div", "mg-head");
+        head.appendChild(makeIcon(e)); head.appendChild(el("span", "mn", e.name)); head.appendChild(el("span", "gc", e.items.length + " menu"));
+        card.appendChild(head);
+        var gl = el("ul", "mg-items"); gl.style.setProperty("--mc", String(state.menuCols));
+        e.items.forEach(function(it){ var sli = el("li"); sli.appendChild(makeLink(it)); gl.appendChild(sli); });
+        if(!e.items.length) card.appendChild(el("div", "empty", "Grup kosong."));
+        card.appendChild(gl); li.appendChild(card); ul.appendChild(li); return;
+      }
       var row = el("div", "row");
       var btn = document.createElement("button");
+      var isOpen = (sty === "inline" || sty === "popover") ? !!e.open : false;
       btn.type = "button"; btn.className = "menu-btn group-btn";
-      btn.setAttribute("aria-expanded", e.open ? "true" : "false");
+      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
       btn.appendChild(makeIcon(e)); btn.appendChild(el("span", "mn", e.name));
       btn.appendChild(el("span", "gc", e.items.length + " menu")); btn.appendChild(el("span", "ar", "›"));
       row.appendChild(btn); row.appendChild(entryTools(state.menu, idx, e.id, true));
       li.appendChild(row);
-
-      var sub = el("ul", "submenu" + (e.open ? " open" : ""));
+      if(sty === "folder"){
+        btn.addEventListener("click", function(){ openFolder(e); });
+        ul.appendChild(li); return;
+      }
+      var sub = el("ul", "submenu" + (isOpen && sty === "inline" ? " open" : ""));
       e.items.forEach(function(it, j){
         var sli = el("li"), srow = el("div", "row");
         srow.appendChild(makeLink(it)); srow.appendChild(entryTools(e.items, j, it.id, false));
         sli.appendChild(srow); sub.appendChild(sli);
       });
       if(!e.items.length){ sub.appendChild(el("li", "empty", "Grup kosong. Tambah menu lalu pilih grup ini.")); }
-      btn.addEventListener("click", function(){
-        e.open = !e.open;
-        sub.classList.toggle("open", e.open); li.classList.toggle("open", e.open);
-        btn.setAttribute("aria-expanded", e.open ? "true" : "false");
-        save();
-      });
+      if(sty === "popover"){
+        sub._home = li;
+        btn.setAttribute("aria-expanded", "false"); li.classList.remove("open");
+        btn.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          var was = sub.classList.contains("pop"); closePops(); if(was) return;
+          var r = btn.getBoundingClientRect(), w = Math.max(r.width, 260), left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - w - 8));
+          sub.classList.add("pop", "open"); sub._home = li;
+          document.body.appendChild(sub);
+          sub.style.left = left + "px"; sub.style.width = w + "px";
+          var below = innerHeight - r.bottom - 14;
+          if(below >= 200 || below >= r.top){ sub.style.top = (r.bottom + 6) + "px"; sub.style.maxHeight = Math.max(160, below) + "px"; }
+          else { sub.style.bottom = (innerHeight - r.top + 6) + "px"; sub.style.maxHeight = Math.max(160, r.top - 14) + "px"; }
+          li.classList.add("open"); btn.setAttribute("aria-expanded", "true");
+        });
+      }else{
+        btn.addEventListener("click", function(){
+          e.open = !e.open;
+          sub.classList.toggle("open", e.open); li.classList.toggle("open", e.open);
+          btn.setAttribute("aria-expanded", e.open ? "true" : "false");
+          save();
+        });
+      }
       li.appendChild(sub);
     }else{
-      var r = el("div", "row");
-      r.appendChild(makeLink(e)); r.appendChild(entryTools(state.menu, idx, e.id, false));
-      li.appendChild(r);
+      var r2 = el("div", "row");
+      r2.appendChild(makeLink(e)); r2.appendChild(entryTools(state.menu, idx, e.id, false));
+      li.appendChild(r2);
     }
     ul.appendChild(li);
   });
-  wrap.appendChild(ul);
+  if(ul.children.length) wrap.appendChild(ul);
+
+  if(sty === "tabs" && groups.length){
+    if(!groups.some(function(g){ return g.id === menuUI.tab; })) menuUI.tab = groups[0].id;
+    var bar = el("div", "mt-bar");
+    groups.forEach(function(g){
+      var c = el("button", "mt-chip"); c.type = "button"; c.setAttribute("aria-pressed", g.id === menuUI.tab ? "true" : "false");
+      c.appendChild(makeIcon(g)); c.appendChild(el("span", "", g.name));
+      c.addEventListener("click", function(){ menuUI.tab = g.id; render(); });
+      bar.appendChild(c);
+    });
+    wrap.appendChild(bar);
+    var cur = groups.filter(function(g){ return g.id === menuUI.tab; })[0];
+    var gl2 = el("ul", "menu cols-" + state.menuCols);
+    cur.items.forEach(function(it){ var sli = el("li"); sli.appendChild(makeLink(it)); gl2.appendChild(sli); });
+    if(!cur.items.length) gl2.appendChild(el("li", "empty", "Grup kosong."));
+    wrap.appendChild(gl2);
+  }
   return wrap;
 }
 
@@ -2762,7 +2869,7 @@ document.getElementById("calDlg").addEventListener("click", function(e){ if(e.ta
 
 // panel pengaturan tambahan
 function syncExtra(){
-  setSeg("bgfxSeg", state.bgfx); setSeg("locSeg", state.loc.mode);
+  $("msSel").value = state.menuStyle; setSeg("bgfxSeg", state.bgfx); setSeg("locSeg", state.loc.mode);
   $("liteChk").checked = !!state.lite; $("pulauChk").checked = state.pulau !== false; $("volIn").value = state.vol;
   $("locName").value = state.loc.name; $("locLat").value = state.loc.lat; $("locLon").value = state.loc.lon;
 }
@@ -2772,6 +2879,7 @@ function relocate(){
   ensurePrayer(); ensureWeather(true);
 }
 function bindExtra(){
+  $("msSel").addEventListener("change", function(){ state.menuStyle = $("msSel").value; save(); render(); });
   $("bgfxSeg").addEventListener("click", function(e){ var v = e.target.dataset && e.target.dataset.v; if(!v) return; state.bgfx = v; save(); applyBgFx(); syncExtra(); });
   $("liteChk").addEventListener("change", function(){ state.lite = $("liteChk").checked; save(); applyLite(); render(); });
   $("pulauChk").addEventListener("change", function(){ state.pulau = $("pulauChk").checked; save(); });

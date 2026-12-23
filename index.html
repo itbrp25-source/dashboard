@@ -428,6 +428,9 @@
   .fd-grid .mn{white-space:normal;font-size:.82rem;text-align:center;overflow:visible;flex:0 1 auto;}
   .fd-grid .ar,.fd-grid .gc{display:none;}
   #fdDlg:not([hidden]) .fd-card{animation:popIn .22s ease both;}
+  .tk-t{font-weight:600;font-size:.92rem;}
+  .tk-d{font-size:.74rem;margin-top:2px;}
+  .w-tasks .ag-scroll{display:none !important;}
 </style>
 </head>
 <body>
@@ -1519,7 +1522,7 @@ WIDGETS.tasks = function(){
     b.addEventListener("click", function(){ taskUI.filter = c[0]; taskUI.scroll = 0; render(); });
     chips.appendChild(b);
   });
-  if(done){
+  if(false && done){
     var clr = el("button", "chip", "Hapus yang selesai"); clr.type = "button";
     clr.addEventListener("click", function(){
       var ids = {}; inMonth.forEach(function(t){ if(t.s === "done") ids[t.id] = 1; });

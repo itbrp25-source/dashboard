@@ -568,19 +568,6 @@
     <div class="hint" id="locInfo">Mode manual berguna bila izin lokasi browser ditolak atau komputer kantor memberi lokasi yang salah.</div>
   </section>
 
-  <section class="dsec">
-    <h3>Suara adzan</h3>
-    <div class="fld"><label for="adhanVoice">Pilihan suara azan</label>
-      <select id="adhanVoice"><option value="makkah">Athan Makkah (Subuh memakai Al-Fajer)</option><option value="fajer">Athan Al-Fajer (semua waktu)</option><option value="mishary">Mishary Rashid (file adzan-mishary.mp3 di repo)</option><option value="chime">Nada bel saja</option></select></div>
-    <div class="frow"><label for="volIn">Volume azan</label><input type="range" id="volIn" min="0" max="100" step="5"></div>
-    <div class="frow"><label>Hitung mundur menjelang waktu sholat</label>
-      <div class="seg" id="cdSeg"><button type="button" data-v="0">Mati</button><button type="button" data-v="5">5 mnt</button><button type="button" data-v="10">10 mnt</button><button type="button" data-v="15">15 mnt</button></div></div>
-    <div class="frow"><label for="adhanOn">Bunyikan saat waktu sholat</label><input type="checkbox" id="adhanOn"></div>
-    <div class="fld"><label for="adhanFile">Pilih file suara adzan (mp3 / ogg / wav)</label><input type="file" id="adhanFile" accept="audio/*"></div>
-    <div style="display:none;gap:6px"><input type="text" id="adhanUrl" placeholder="alamat https://...mp3 atau nama file: adzan.mp3"><button class="btn" type="button" id="adhanUrlBtn">Pakai</button></div>
-    <div class="btnrow"><button class="btn" type="button" id="adhanTest">▶ Tes suara</button><button class="btn" type="button" id="adhanReset">Pakai nada bawaan</button></div>
-    <div class="hint" id="adhanInfo" style="display:none"></div>
-  </section>
 
   <section class="dsec">
     <h3>Addon</h3>
@@ -610,6 +597,18 @@
   </section>
 </aside>
 
+<div class="modal" id="azSetDlg" hidden><div class="mcard" style="max-width:440px;width:100%"><h2 style="margin:0 0 12px;font-size:1.05rem">🔔 Pengaturan adzan</h2><div class="dsec" style="border:0;padding:0;margin:0">
+      <div class="fld" style="display:none"><label for="adhanVoice">Pilihan suara azan</label>
+      <select id="adhanVoice"><option value="makkah">Athan Makkah (Subuh memakai Al-Fajer)</option><option value="fajer">Athan Al-Fajer (semua waktu)</option><option value="mishary">Mishary Rashid (file adzan-mishary.mp3 di repo)</option><option value="chime">Nada bel saja</option></select></div>
+    <div class="frow"><label for="volIn">Volume azan</label><input type="range" id="volIn" min="0" max="100" step="5"></div>
+    <div class="frow"><label>Hitung mundur menjelang waktu sholat</label>
+      <div class="seg" id="cdSeg"><button type="button" data-v="0">Mati</button><button type="button" data-v="5">5 mnt</button><button type="button" data-v="10">10 mnt</button><button type="button" data-v="15">15 mnt</button></div></div>
+    <div class="frow"><label for="adhanOn">Bunyikan saat waktu sholat</label><input type="checkbox" id="adhanOn"></div>
+    <div class="fld"><label for="adhanFile">Pilih suara adzan dari komputer (mp3 / ogg / wav)</label><input type="file" id="adhanFile" accept="audio/*"></div>
+    <div style="display:none;gap:6px"><input type="text" id="adhanUrl" placeholder="alamat https://...mp3 atau nama file: adzan.mp3"><button class="btn" type="button" id="adhanUrlBtn">Pakai</button></div>
+    <div class="btnrow"><button class="btn" type="button" id="adhanTest">▶ Tes suara</button><button class="btn" type="button" id="adhanReset">Hapus file pilihan</button></div>
+    <div class="hint" id="adhanInfo" style="display:none"></div>
+  </div><div class="btnrow" style="margin-top:12px"><button class="btn pri" type="button" id="azSetClose">Selesai</button></div></div></div>
 <div class="modal" id="fdDlg" hidden><div class="mcard fd-card"><h2 id="fdTitle"></h2><div class="fd-grid" id="fdGrid"></div><div class="btnrow" style="margin-top:14px"><button class="btn pri" type="button" id="fdClose">Tutup</button></div></div></div>
 <div class="modal" id="modal" hidden>
   <form class="mcard" id="mform" novalidate>
@@ -1231,15 +1230,34 @@ function embeddedAzan(){
   }catch(e){ azanBlobUrl = ""; }
   return azanBlobUrl;
 }
+var localAzan = {url:"", name:""};
+function idbOpenAz(){
+  return new Promise(function(res, rej){
+    var r = indexedDB.open("dash_files", 1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore("f"); };
+    r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); };
+  });
+}
+function idbDo(mode, fn){
+  return idbOpenAz().then(function(db){ return new Promise(function(res, rej){
+    var tx = db.transaction("f", mode), q = fn(tx.objectStore("f"));
+    tx.oncomplete = function(){ res(q && q.result); }; tx.onerror = tx.onabort = function(){ rej(tx.error); };
+  }); });
+}
+function setLocalAzan(rec){
+  if(localAzan.url) try{ URL.revokeObjectURL(localAzan.url); }catch(e){}
+  localAzan.url = rec ? URL.createObjectURL(rec.blob) : ""; localAzan.name = rec ? rec.name : "";
+  if(window.syncAdhanUI) window.syncAdhanUI();
+}
+try{ idbDo("readonly", function(st){ return st.get("adhan"); }).then(function(rec){ if(rec && rec.blob) setLocalAzan(rec); }).catch(function(){}); }catch(e){}
 function azanSources(key){
   var list = [];
   if(state.adhan && state.adhan.src) list.push(state.adhan.src);
-  var v = (state.adhan && state.adhan.voice) || "makkah";
-  if(v === "chime") return list;
   function online(file){ [AZAN_BASE_RAW, AZAN_BASE_CDN].forEach(function(b){ list.push(b + encodeURIComponent(file)); }); }
-  if(v === "mishary"){ if(key === "Fajr") list.push("adzan-subuh-mishary.mp3"); list.push("adzan-mishary.mp3"); }
-  if(v === "fajer") online(AZAN_FILE_SUBUH);
-  if(v === "makkah" && key === "Fajr") online(AZAN_FILE_SUBUH);
+  if(localAzan.url) list.push(localAzan.url);
+  if(key === "Fajr") list.push("adzan-subuh-mishary.mp3");
+  list.push("adzan-mishary.mp3");
+  if(key === "Fajr") online(AZAN_FILE_SUBUH);
   online(AZAN_FILE);
   return list;
 }
@@ -1442,8 +1460,8 @@ var WIDGETS = {
     var title = el("div", "w-title", "Waktu sholat");
     if(prayer.status === "ready"){ title.appendChild(el("span", "ploc", "  ·  " + prayer.label)); }
     var bell = el("button", "bell", state.adhan.on ? "🔔 Adzan" : "🔕 Adzan"); bell.type = "button";
-    bell.title = "Nyalakan / matikan suara adzan";
-    bell.addEventListener("click", function(){ state.adhan.on = !state.adhan.on; save(); bell.textContent = state.adhan.on ? "🔔 Adzan" : "🔕 Adzan"; if(state.adhan.on) toast("Suara adzan aktif."); else { stopAdhan(); toast("Suara adzan dimatikan."); } });
+    bell.title = "Pengaturan adzan";
+    bell.addEventListener("click", function(){ syncDrawer(); document.getElementById("azSetDlg").hidden = false; });
     title.appendChild(bell);
     card.appendChild(title);
     if(prayer.status === "ready" && prayer.timings){
@@ -2090,6 +2108,8 @@ function closePops(){
 document.addEventListener("click", function(e){ if(!e.target.closest || (!e.target.closest("ul.submenu.pop") && !e.target.closest(".ms-popover .group-btn"))) closePops(); });
 window.addEventListener("resize", closePops);
 window.addEventListener("scroll", closePops, true);
+document.getElementById("azSetClose").addEventListener("click", function(){ document.getElementById("azSetDlg").hidden = true; if(!state.adhan.on) stopAdhan(); render(); });
+document.getElementById("azSetDlg").addEventListener("click", function(e){ if(e.target === this) document.getElementById("azSetClose").click(); });
 function openFolder(g){
   document.getElementById("fdTitle").textContent = "";
   document.getElementById("fdTitle").appendChild(makeIcon(g)); document.getElementById("fdTitle").appendChild(document.createTextNode(g.name));
@@ -2808,10 +2828,12 @@ function bindDrawer(){
   });
   function syncAdhan(){
     $("adhanOn").checked = !!state.adhan.on;
-    $("adhanInfo").textContent = state.adhan.src
-      ? "Suara: " + (state.adhan.name || state.adhan.src.slice(0, 60)) + ". Browser baru mengizinkan suara otomatis setelah halaman ini pernah Anda klik."
-      : "Memakai azan dari internet (Athan Makkah, Subuh: Al-Fajer). Butuh koneksi internet; bila gagal, berbunyi nada bel. Anda juga bisa memakai file sendiri. Browser baru mengizinkan suara otomatis setelah halaman ini pernah Anda klik.";
+    $("adhanInfo").style.display = "";
+    $("adhanInfo").textContent = localAzan.url
+      ? "Suara dari komputer ini: " + localAzan.name + ". File tersimpan di browser ini saja."
+      : "Belum ada file. Memakai azan online (Athan Makkah, Subuh: Al-Fajer) yang butuh internet; bila gagal berbunyi nada bel.";
   }
+  window.syncAdhanUI = syncAdhan;
   syncAdhan();
   function syncTaskInfo(){
     var n = state.tasks.length, d = state.tasks.filter(function(t){ return t.s === "done"; }).length;
@@ -2828,10 +2850,12 @@ function bindDrawer(){
   $("adhanOn").addEventListener("change", function(){ state.adhan.on = $("adhanOn").checked; save(); render(); });
   $("adhanFile").addEventListener("change", function(e){
     var f = e.target.files[0]; if(!f) return;
-    if(f.size > 3.5 * 1024 * 1024){ toast("File terlalu besar (maks ±3,5 MB). Pakai alamat https:// atau kecilkan file."); e.target.value = ""; return; }
-    var fr = new FileReader();
-    fr.onload = function(){ state.adhan.src = String(fr.result); state.adhan.name = f.name; if(save() === false){} syncAdhan(); toast("File adzan dipakai: " + f.name); };
-    fr.readAsDataURL(f);
+    if(f.size > 20 * 1024 * 1024){ toast("File terlalu besar (maks 20 MB)."); e.target.value = ""; return; }
+    idbDo("readwrite", function(st){ return st.put({blob:f, name:f.name}, "adhan"); }).then(function(){
+      state.adhan.src = ""; state.adhan.name = ""; save();
+      setLocalAzan({blob:f, name:f.name}); toast("Suara adzan dipakai: " + f.name);
+    }).catch(function(){ toast("Gagal menyimpan file di browser ini."); });
+    e.target.value = "";
   });
   $("adhanUrlBtn").addEventListener("click", function(){
     var u = $("adhanUrl").value.trim();
@@ -2841,7 +2865,7 @@ function bindDrawer(){
   $("adhanTest").addEventListener("click", function(){
     var n = new Date(); showAzan("Tes Azan", pad(n.getHours()) + ":" + pad(n.getMinutes()), "Dhuhr"); playAdhan("Dhuhr");
   });
-  $("adhanReset").addEventListener("click", function(){ state.adhan.src = ""; state.adhan.name = ""; $("adhanFile").value = ""; save(); syncAdhan(); stopAdhan(); });
+  $("adhanReset").addEventListener("click", function(){ state.adhan.src = ""; state.adhan.name = ""; $("adhanFile").value = ""; save(); stopAdhan(); idbDo("readwrite", function(st){ return st.delete("adhan"); }).catch(function(){}); setLocalAzan(null); });
   $("logoFile").addEventListener("change", function(e){
     var f = e.target.files && e.target.files[0]; if(!f) return;
     shrinkImage(f, 320, 0.92, "image/png", function(data){ state.bg.logoImg = data; state.bg.logos = true; applyBg(); save(); syncDrawer(); });

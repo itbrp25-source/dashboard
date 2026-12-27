@@ -465,6 +465,7 @@
   .audio-chip[hidden]{display:none;}
   .ag-pasttog{list-style:none;}
   .ag-pasttog button{font:inherit;font-size:.8rem;width:100%;text-align:left;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 2px 8px;}
+  .ag-date .ag-end{display:block;font-size:.62rem;opacity:.75;margin-top:2px;white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -572,7 +573,8 @@
     <h3>Tampilan lanjutan</h3>
     <div class="frow"><label>Ganti latar otomatis (seperti Spotlight Windows)</label>
       <div class="seg" id="spotSeg"><button type="button" data-v="off">Mati</button><button type="button" data-v="open">Tiap buka</button><button type="button" data-v="30">30 mnt</button><button type="button" data-v="60">1 jam</button><button type="button" data-v="day">Harian</button></div></div>
-    <div class="fld"><label for="tickerIn">Pengumuman berjalan (kosongkan untuk menyembunyikan)</label><input type="text" id="tickerIn" maxlength="200" placeholder="mis. Batas input PDDIKTI 15 Januari"></div>
+    <div class="fld"><label for="tickerIn">Pengumuman berjalan (tulis sendiri, opsional)</label><input type="text" id="tickerIn" maxlength="200" placeholder="mis. Batas input PDDIKTI 15 Januari"></div>
+    <div class="frow"><label for="tickerAutoChk">Isi pengumuman otomatis dari agenda (7 hari ke depan) dan tugas (tenggat ≤ 3 hari)</label><input type="checkbox" id="tickerAutoChk"></div>
     <div class="frow"><label for="statusChk">Titik status layanan di samping menu (hijau = situs bisa dijangkau)</label><input type="checkbox" id="statusChk"></div>
     <div class="btnrow"><button class="btn" type="button" id="spotNext">🖼 Ganti latar sekarang</button></div>
     <div class="hint">Foto acak dari picsum.photos, butuh internet. Bila gagal dimuat, latar bawaanmu tetap dipakai.</div>
@@ -990,6 +992,7 @@ function normalize(p){
   s.adminPw = cleanPw(p && p.adminPw);
   s.ticker = typeof (p && p.ticker) === "string" ? p.ticker.replace(/\s+/g, " ").trim().slice(0, 200) : "";
   s.status = !(p && p.status === false);
+  s.tickerAuto = !(p && p.tickerAuto === false);
   s.menuStyle = ["inline","popover","folder","tabs","cards"].indexOf(s.menuStyle) >= 0 ? s.menuStyle : "inline";
   s.cd = [0, 5, 10, 15].indexOf(parseInt(s.cd, 10)) >= 0 ? parseInt(s.cd, 10) : 5;
   s.anim = ["off","soft","lively"].indexOf(s.anim) >= 0 ? s.anim : "lively";
@@ -1807,6 +1810,7 @@ WIDGETS.agenda = function(){
     var dt = el("div", "ag-date");
     dt.appendChild(el("b", "", String(ev._s.getDate())));
     dt.appendChild(el("span", "", BULAN[ev._s.getMonth()]));
+    if(+ev._s !== +ev._e && daysBetween(ev._s, ev._e) <= 31) dt.appendChild(el("small", "ag-end", "s.d. " + ev._e.getDate() + " " + BULAN[ev._e.getMonth()]));
     var mn = el("div", "ag-main");
     mn.appendChild(el("div", "ag-t", ev.t));
     var sub = fmtRange(ev._s, ev._e);
@@ -2285,27 +2289,6 @@ function buildMenuBlock(){
     if(!cur.items.length) gl2.appendChild(el("li", "empty", "Grup kosong."));
     wrap.appendChild(gl2);
   }
-  if(!editing()){
-    var content = el("div", "ms-content"); while(wrap.firstChild) content.appendChild(wrap.firstChild);
-    var sin = el("input", "msearch"); sin.type = "search"; sin.placeholder = "Cari menu...  (tekan / )"; sin.setAttribute("aria-label", "Cari menu");
-    var res = el("div", "ms-res");
-    function flat(){ var out = []; state.menu.forEach(function(e){ if(e.type === "group") e.items.forEach(function(it){ out.push({it:it, g:e.name}); }); else out.push({it:e, g:""}); }); return out; }
-    sin.addEventListener("input", function(){
-      var q = sin.value.trim().toLowerCase(); res.innerHTML = "";
-      content.style.display = q ? "none" : ""; res.classList.toggle("on", !!q);
-      if(!q) return;
-      var hits = flat().filter(function(x){ return (x.it.name + " " + x.g + " " + x.it.url).toLowerCase().indexOf(q) >= 0; });
-      if(!hits.length){ res.appendChild(el("div", "empty", "Tidak ada menu yang cocok.")); return; }
-      var rl = el("ul", "menu cols-" + state.menuCols);
-      hits.forEach(function(x){ var li2 = el("li"); li2.appendChild(makeLink(x.it)); rl.appendChild(li2); });
-      res.appendChild(rl); scheduleStatus();
-    });
-    sin.addEventListener("keydown", function(e){
-      if(e.key === "Escape"){ sin.value = ""; sin.dispatchEvent(new Event("input")); sin.blur(); }
-      if(e.key === "Enter"){ var a1 = res.querySelector("a.menu-btn"); if(a1) a1.click(); }
-    });
-    wrap.appendChild(sin); wrap.appendChild(res); wrap.appendChild(content);
-  }
   return wrap;
 }
 
@@ -2755,7 +2738,7 @@ document.getElementById("cdClose").addEventListener("click", function(){
 });
 setInterval(updateCountdown, 1000);
 
-function render(){ renderCore(); applyFx(); if(window.scheduleStatus) scheduleStatus(); }
+function render(){ renderCore(); applyFx(); if(window.scheduleStatus) scheduleStatus(); if(window.applyTicker) applyTicker(); }
 function renderCore(){
   tickers = [];
   blocksEl.innerHTML = "";
@@ -3028,6 +3011,7 @@ var adminOk = false; try{ adminOk = sessionStorage.getItem("dash_admin_ok") === 
 function toggleEdit(){
   var on = document.body.classList.toggle("editing");
   $("fab").textContent = on ? "✓ Selesai" : "⚙ Atur";
+  if(!on && state.adminPw){ adminOk = false; try{ sessionStorage.removeItem("dash_admin_ok"); }catch(e){} }
   render();
 }
 $("fab").addEventListener("click", function(){
@@ -3201,18 +3185,32 @@ function checkStatus(){
 }
 setInterval(function(){ if(state.status !== false) checkStatus(); }, 300000);
 
+function tickerText(){
+  var parts = [];
+  if(state.ticker) parts.push("📢 " + state.ticker);
+  if(state.tickerAuto !== false){
+    var now = new Date(), iso = isoOf(now), lim = isoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7)), lim3 = isoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3));
+    state.agenda.filter(function(a){ return a.e >= iso && a.s <= lim && daysBetween(isoToDate(a.s), isoToDate(a.e)) <= 31; })
+      .sort(function(x, y){ return x.s < y.s ? -1 : x.s > y.s ? 1 : 0; }).slice(0, 4).forEach(function(a){
+        if(a.s <= iso) parts.push("📅 Hari ini: " + a.t + (a.e > a.s ? " (s.d. " + fmtShort(isoToDate(a.e)) + ")" : ""));
+        else parts.push("📅 " + fmtShort(isoToDate(a.s)) + ": " + a.t + (a.e > a.s ? " (s.d. " + fmtShort(isoToDate(a.e)) + ")" : ""));
+      });
+    state.tasks.filter(function(t){ return t.s !== "done" && t.d && t.d <= lim3; })
+      .sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; }).slice(0, 4).forEach(function(t){
+        parts.push(t.d < iso ? "⏰ Tugas lewat tenggat: " + t.t : "✅ Tugas: " + t.t + " (tenggat " + fmtShort(isoToDate(t.d)) + ")");
+      });
+  }
+  return parts.join("   •   ");
+}
+setInterval(function(){ applyTicker(); }, 60000);
 function applyTicker(){
-  var tk = document.getElementById("ticker"), tr = document.getElementById("tkTrack"), txt = state.ticker || "";
+  var tk = document.getElementById("ticker"), tr = document.getElementById("tkTrack"), txt = tickerText();
+  if(tr.textContent === txt && tk.hidden === !txt) return;
   tk.hidden = !txt; document.body.classList.toggle("has-ticker", !!txt);
   tr.textContent = txt; tr.style.animationDuration = Math.max(14, Math.round(txt.length * 0.22 + 10)) + "s";
 }
 var _applyBg3 = applyBg; applyBg = function(){ _applyBg3(); applyTicker(); };
 
-document.addEventListener("keydown", function(e){
-  if(e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-  var t = e.target; if(t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable)) return;
-  var m = document.querySelector(".msearch"); if(m){ e.preventDefault(); m.scrollIntoView({block:"center", behavior:"smooth"}); m.focus(); }
-});
 
 (function(){
   var chip = document.getElementById("audioChip"), unlocked = false;
@@ -3269,7 +3267,7 @@ document.getElementById("calDlg").addEventListener("click", function(e){ if(e.ta
 
 // panel pengaturan tambahan
 function syncExtra(){
-  $("adhanVoice").value = state.adhan.voice; $("tickerIn").value = state.ticker || ""; $("statusChk").checked = state.status !== false; setSeg("spotSeg", state.spot); $("msSel").value = state.menuStyle; setSeg("bgfxSeg", state.bgfx); setSeg("locSeg", state.loc.mode);
+  $("adhanVoice").value = state.adhan.voice; $("tickerIn").value = state.ticker || ""; $("statusChk").checked = state.status !== false; $("tickerAutoChk").checked = state.tickerAuto !== false; setSeg("spotSeg", state.spot); $("msSel").value = state.menuStyle; setSeg("bgfxSeg", state.bgfx); setSeg("locSeg", state.loc.mode);
   $("liteChk").checked = !!state.lite; $("pulauChk").checked = state.pulau !== false; $("volIn").value = state.vol;
   $("locName").value = state.loc.name; $("locLat").value = state.loc.lat; $("locLon").value = state.loc.lon;
 }
@@ -3280,6 +3278,7 @@ function relocate(){
 }
 function bindExtra(){
   $("tickerIn").addEventListener("input", function(){ state.ticker = $("tickerIn").value.replace(/\s+/g, " ").slice(0, 200); save(); applyTicker(); });
+  $("tickerAutoChk").addEventListener("change", function(){ state.tickerAuto = $("tickerAutoChk").checked; save(); applyTicker(); });
   $("statusChk").addEventListener("change", function(){ state.status = $("statusChk").checked; save(); render(); });
   $("adhanVoice").addEventListener("change", function(){ state.adhan.voice = $("adhanVoice").value; save(); });
   $("spotSeg").addEventListener("click", function(e){ var v = e.target.dataset && e.target.dataset.v; if(!v) return; state.spot = v; save(); if(v === "off") applyBg(); else applySpot(true); syncExtra(); });

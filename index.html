@@ -376,7 +376,8 @@
   .cd-fill{height:100%;width:100%;background:var(--accent);transition:width 1s linear;}
   .nasihat-card{cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:opacity .3s,transform .3s;}
   .nasihat-card.swap{opacity:0;transform:translateY(4px);}
-  .nasihat-text{font-style:italic;line-height:1.55;}
+  .block:not(.hfix) > .nasihat-card{height:190px;overflow:hidden;}
+  .nasihat-text{font-style:italic;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;}
   .nasihat-src{font-size:.78rem;color:var(--muted);font-weight:600;}
   .nasihat-hint{font-size:.7rem;color:var(--muted);opacity:.7;}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:300;background:#14202b;color:#fff;padding:10px 16px;border-radius:10px;font-size:.88rem;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw;}
@@ -974,7 +975,7 @@ function normalize(p){
   }
   s.v = 6;
   s.tasks = (Array.isArray(s.tasks) ? s.tasks : []).filter(function(t){ return t && typeof t.t === "string" && t.t.trim(); }).slice(0, 200).map(function(t){
-    return {id:t.id || uid(), t:t.t.slice(0, 140), s:(t.s === "doing" || t.s === "done") ? t.s : "todo", d:/^\d{4}-\d{2}-\d{2}$/.test(t.d || "") ? t.d : "", c:/^\d{4}-\d{2}$/.test(t.c || "") ? t.c : ymOf(new Date())};
+    return {id:t.id || uid(), t:t.t.slice(0, 140), s:(t.s === "doing" || t.s === "done") ? t.s : "todo", d:/^\d{4}-\d{2}-\d{2}$/.test(t.d || "") ? t.d : "", c:/^\d{4}-\d{2}$/.test(t.c || "") ? t.c : ymOf(new Date()), f:(t.s === "done" && /^\d{4}-\d{2}-\d{2}$/.test(t.f || "")) ? t.f : ""};
   });
   s.showRule = s.showRule !== false;
   s.fx = s.fx === "off" ? "off" : "on";
@@ -1259,7 +1260,7 @@ var NASIHAT_REF = [[2,45],[2,153],[2,238],[4,103],[11,114],[13,28],[14,40],[17,7
 var SURAH_ID = {2:"Al-Baqarah",4:"An-Nisa'",11:"Hud",13:"Ar-Ra'd",14:"Ibrahim",17:"Al-Isra'",20:"Thaha",23:"Al-Mu'minun",29:"Al-Ankabut",31:"Luqman",62:"Al-Jumu'ah",107:"Al-Ma'un"};
 function nasihatMerge(ref, text){
   var src = "QS. " + SURAH_ID[ref[0]] + ": " + ref[1];
-  text = String(text || "").replace(/\s+/g, " ").trim(); if(text.length < 8 || text.length > 320) return;
+  text = String(text || "").replace(/\s+/g, " ").trim(); if(text.length < 8 || text.length > 260) return;
   for(var i = 0; i < NASIHAT_UMUM.length; i++) if(NASIHAT_UMUM[i].s === src){ NASIHAT_UMUM[i].t = text; return; }
   NASIHAT_UMUM.push({t:text, s:src});
 }
@@ -1581,7 +1582,7 @@ var WIDGETS = {
     card.title = "Ketuk untuk nasihat berikutnya";
     card.appendChild(el("div", "w-title", "✨ Nasihat hari ini"));
     var t = el("div", "nasihat-text"), sr = el("div", "nasihat-src");
-    function setN(){ var n = NASIHAT_UMUM[nasihatIdx]; t.textContent = "“" + n.t + "”"; sr.textContent = n.s ? "— " + n.s : ""; }
+    function setN(){ var n = NASIHAT_UMUM[nasihatIdx]; t.textContent = "“" + n.t + "”"; sr.textContent = n.s ? "— " + n.s : ""; t.style.fontSize = n.t.length > 200 ? ".84rem" : n.t.length > 140 ? ".92rem" : ""; t.title = n.t; }
     setN();
     function next(){ card.classList.add("swap"); setTimeout(function(){ nasihatIdx = (nasihatIdx + 1) % NASIHAT_UMUM.length; setN(); card.classList.remove("swap"); }, 300); }
     card.addEventListener("click", next);
@@ -1706,11 +1707,12 @@ WIDGETS.tasks = function(){
     var row = el("div", "tk-row " + t.s);
     var st = el("button", "tk-st", ST[t.s][0]); st.type = "button"; st.style.background = ST[t.s][1];
     st.title = "Klik untuk mengganti status (Belum, Proses, Selesai)";
-    st.addEventListener("click", function(){ t.s = t.s === "todo" ? "doing" : t.s === "doing" ? "done" : "todo"; save(); render(); });
+    st.addEventListener("click", function(){ t.s = t.s === "todo" ? "doing" : t.s === "doing" ? "done" : "todo"; t.f = t.s === "done" ? isoOf(new Date()) : ""; save(); render(); });
     var txt = el("div", "tk-txt");
     txt.appendChild(el("span", "tk-t", t.t));
     var note = "", late = false;
-    if(t.d){ late = t.s !== "done" && t.d < todayIso; note = (late ? "Lewat tenggat · " : "Tenggat · ") + fmtShort(isoToDate(t.d)); }
+    if(t.s === "done" && t.f){ note = "Selesai · " + fmtShort(isoToDate(t.f)) + (t.d ? " · Tenggat " + fmtShort(isoToDate(t.d)) : ""); }
+    else if(t.d){ late = t.s !== "done" && t.d < todayIso; note = (late ? "Lewat tenggat · " : "Tenggat · ") + fmtShort(isoToDate(t.d)); }
     else if(taskMonth(t) < ym || (taskMonth(t) < nowYm)){ var mm = taskMonth(t); note = "Tertunda dari " + BULAN_FULL[parseInt(mm.slice(5), 10) - 1] + " " + mm.slice(0, 4); late = true; }
     if(note) txt.appendChild(el("span", "tk-d" + (late ? " late" : ""), note));
     var del = el("button", "tk-del", "✕"); del.type = "button"; del.title = "Hapus tugas"; del.setAttribute("aria-label", "Hapus tugas");
@@ -1725,7 +1727,7 @@ WIDGETS.tasks = function(){
         var nt = (v.t || "").trim(); if(!nt) return "Tugas belum diisi.";
         t.t = nt.slice(0, 140);
         t.d = /^\d{4}-\d{2}-\d{2}$/.test(v.d || "") ? v.d : "";
-        if(v.s === "todo" || v.s === "doing" || v.s === "done") t.s = v.s;
+        if(v.s === "todo" || v.s === "doing" || v.s === "done"){ var wasDone = t.s === "done"; t.s = v.s; if(t.s === "done"){ if(!wasDone || !t.f) t.f = isoOf(new Date()); } else t.f = ""; }
         if(!t.d) t.c = ymOf(new Date());
         save(); render();
       }, "Simpan");
@@ -1910,7 +1912,7 @@ function taskSave(t, v){
   var nt = (v.t || "").trim(); if(!nt) return "Tugas belum diisi.";
   t.t = nt.slice(0, 140);
   t.d = /^\d{4}-\d{2}-\d{2}$/.test(v.d || "") ? v.d : "";
-  if(v.s === "todo" || v.s === "doing" || v.s === "done") t.s = v.s;
+  if(v.s === "todo" || v.s === "doing" || v.s === "done"){ var wasDone = t.s === "done"; t.s = v.s; if(t.s === "done"){ if(!wasDone || !t.f) t.f = isoOf(new Date()); } else t.f = ""; }
   if(!t.d && !t.c) t.c = ymOf(new Date());
   return null;
 }
@@ -1943,7 +1945,7 @@ function openTaskManager(){
   state.tasks.slice().sort(function(a, b){ return (order[a.s] - order[b.s]) || String(a.d || "9999").localeCompare(String(b.d || "9999")); }).forEach(function(t){
     var r = el("div", "agm-row"); r.style.setProperty("--kc", TK_ST[t.s][1]);
     var txt = el("div", "agm-t");
-    txt.appendChild(el("div", "agm-d", TK_ST[t.s][0] + (t.d ? " · Tenggat " + fmtShort(isoToDate(t.d)) : "")));
+    txt.appendChild(el("div", "agm-d", TK_ST[t.s][0] + (t.s === "done" && t.f ? " " + fmtShort(isoToDate(t.f)) : "") + (t.d ? " · Tenggat " + fmtShort(isoToDate(t.d)) : "")));
     var tt = document.createTextNode(t.t); if(t.s === "done"){ var sp = el("span"); sp.style.textDecoration = "line-through"; sp.appendChild(tt); txt.appendChild(sp); } else txt.appendChild(tt);
     r.appendChild(txt);
     r.appendChild(toolBtn("✎", "Ubah", function(){
